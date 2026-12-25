@@ -38,3 +38,8 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
  .local-layout>div,.local-layout>aside{width:100%;min-width:0}
  .local-layout .local-card{width:100%}
 }
+
+/* Lumi Baby 1.0.7 Picture in Picture */
+.video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:40px;padding:9px 11px}
+.video-toolbar .pip-btn[hidden]{display:none!important}
+.video-toolbar .pip-btn .ui-icon{width:20px;height:20px}
