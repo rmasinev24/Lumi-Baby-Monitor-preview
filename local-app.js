@@ -218,7 +218,7 @@ async function recoverVideoAfterFullscreen(){
  clearFullscreenRecovery();
  const delays=[0,180,500,1000];
  delays.forEach(delay=>fullscreenRecoveryTimers.push(setTimeout(async()=>{
-  if(document.fullscreenElement||document.webkitFullscreenElement)return;
+  if(document.fullscreenElement||document.webkitFullscreenElement||videoFrame.classList.contains("app-fullscreen"))return;
   const active=getPreviewStream();
   if(!active)return;
   const videoTracks=active.getVideoTracks().filter(t=>t.readyState==="live");
@@ -242,20 +242,26 @@ preview.addEventListener("webkitendfullscreen",recoverVideoAfterFullscreen);
 preview.addEventListener("webkitbeginfullscreen",clearFullscreenRecovery);
 preview.addEventListener("webkitpresentationmodechanged",()=>{if(preview.webkitPresentationMode==="inline")recoverVideoAfterFullscreen()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)recoverVideoAfterFullscreen()});
+window.addEventListener("resize",()=>{adaptVideoFrame(preview);adaptVideoFrame($("scanVideo"))});
+window.addEventListener("orientationchange",()=>setTimeout(()=>{adaptVideoFrame(preview);adaptVideoFrame($("scanVideo"))},250));
 preview.addEventListener("loadedmetadata",()=>adaptVideoFrame(preview));
+preview.addEventListener("resize",()=>adaptVideoFrame(preview));
 preview.addEventListener("playing",updateState);
 $("fullscreenBtn").onclick=async()=>{try{
  if(document.fullscreenElement||document.webkitFullscreenElement){
   if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
-  recoverVideoAfterFullscreen();
+  recoverVideoAfterFullscreen();return;
+ }
+ if(videoFrame.classList.contains("app-fullscreen")){
+  videoFrame.classList.remove("app-fullscreen");document.body.classList.remove("lumi-fullscreen");recoverVideoAfterFullscreen();return;
  }else{
   const active=getPreviewStream();
   const liveVideo=active?.getVideoTracks().some(t=>t.readyState==="live");
   if(!liveVideo||preview.readyState<1){status(role==="parent"?"Видео пока не подключено. Запустите детский блок на втором устройстве и выполните сопряжение.":"Сначала запустите камеру детского блока.");return}
   if(videoFrame.requestFullscreen)await videoFrame.requestFullscreen();
   else if(videoFrame.webkitRequestFullscreen)await videoFrame.webkitRequestFullscreen();
-  else if(preview.webkitEnterFullscreen)preview.webkitEnterFullscreen();
- else status("Полноэкранный режим не поддерживается этим браузером.");
+  else{videoFrame.classList.add("app-fullscreen");document.body.classList.add("lumi-fullscreen");}
+  requestAnimationFrame(()=>{adaptVideoFrame(preview);preview.play().catch(()=>{})});
  }
  }catch(e){status("Не удалось открыть полноэкранный режим: "+e.message)}
 };
