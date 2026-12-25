@@ -1,0 +1,17 @@
+{
+  "name": "lumi-baby-signaling",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Socket.IO signaling server for Lumi Baby Monitor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

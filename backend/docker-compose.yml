@@ -1,0 +1,40 @@
+services:
+  lumi-signaling:
+    build: .
+    container_name: lumi-baby-signaling
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      # Optional TURN configuration. Keep credentials private.
+      # ICE_SERVERS_JSON: ${ICE_SERVERS_JSON}
+    expose:
+      - "3000"
+    networks:
+      - lumi
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: lumi-baby-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - lumi-signaling
+    networks:
+      - lumi
+
+networks:
+  lumi:
+
+volumes:
+  caddy_data:
+  caddy_config:

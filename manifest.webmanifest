@@ -1,0 +1,25 @@
+{
+  "name": "Lumi Baby Monitor",
+  "short_name": "Lumi Baby",
+  "description": "Lumi Baby Monitor — семейная видеоняня",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f2fb",
+  "theme_color": "#f5f2fb",
+  "icons": [
+    {
+      "src": "./assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

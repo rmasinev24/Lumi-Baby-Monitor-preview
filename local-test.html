@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumi Local Audio Test</title>
+<style>
+*{box-sizing:border-box}
+body{font:15px system-ui;background:#f3f0fa;color:#292638;padding:18px;max-width:600px;margin:auto}
+h2{font-size:24px}
+button,textarea{width:100%;padding:14px;margin:7px 0;border-radius:13px;border:1px solid #ddd;font:inherit}
+button{background:#8876c5;color:white;border:0;font-weight:700}
+button:disabled{opacity:.4}
+textarea{height:110px;background:white;font-size:10px;overflow-wrap:anywhere}
+video{width:100%;background:#222;border-radius:14px;margin-top:8px;min-height:180px}
+.card{background:white;padding:15px;border-radius:17px;margin:14px 0}
+small{color:#777}
+.status{padding:12px;background:#eeeaf7;border-radius:12px}
+</style>
+</head>
+<body>
+<h2>☾ Lumi Local Test 2</h2>
+<p class="status" id="status">Выберите роль устройства</p>
+
+<div class="card">
+<button id="camera">Я — камера (iPhone 11)</button>
+<button id="parent">Я — монитор (iPhone 15 Pro)</button>
+<video id="video" autoplay playsinline muted></video>
+</div>
+
+<div class="card">
+<h3>Передача соединения</h3>
+<button id="create">1. Создать данные</button>
+<textarea id="out" placeholder="Здесь появятся данные"></textarea>
+<button id="share">Поделиться данными через iPhone</button>
+<button id="copy">Скопировать данные</button>
+</div>
+
+<div class="card">
+<h3>Получение данных</h3>
+<textarea id="input" placeholder="Вставьте данные второго телефона"></textarea>
+<button id="apply">2. Применить данные</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let pc=null,stream=null,role="",remoteAudio=null;
+
+function status(t){$("status").textContent=t}
+
+function attachAudio(s){
+  if(!remoteAudio){
+    remoteAudio=document.createElement("audio");
+    remoteAudio.autoplay=true;
+    remoteAudio.playsInline=true;
+    document.body.appendChild(remoteAudio);
+  }
+  remoteAudio.srcObject=s;
+  remoteAudio.play().catch(()=>status("Нажмите на страницу для разрешения звука"));
+}
+
+async function waitIce(){
+  if(pc.iceGatheringState==="complete")return;
+  await new Promise(resolve=>{
+    const timer=setTimeout(resolve,20000);
+    pc.addEventListener("icegatheringstatechange",()=>{
+      if(pc.iceGatheringState==="complete"){
+        clearTimeout(timer);resolve();
+      }
+    });
+  });
+}
+
+async function setup(){
+  if(pc)pc.close();
+  pc=new RTCPeerConnection({
+    iceServers: []
+  });
+
+  pc.onconnectionstatechange=()=>{
+    status("WebRTC: "+pc.connectionState);
+  };
+
+  pc.oniceconnectionstatechange=()=>{
+    console.log("ICE:",pc.iceConnectionState);
+  };
+
+  pc.ontrack=e=>{
+    const s=e.streams[0];
+    if(!s)return;
+
+    if(role==="parent"){
+      $("video").srcObject=s;
+      $("video").muted=false;
+      $("video").play().catch(()=>status("Нажмите на видео для звука"));
+    }else{
+      attachAudio(s);
+    }
+  };
+
+  const constraints=role==="camera"
+    ? {video:true,audio:{
+        echoCancellation:true,
+        noiseSuppression:true,
+        autoGainControl:true
+      }}
+    : {audio:{
+        echoCancellation:true,
+        noiseSuppression:true,
+        autoGainControl:true
+      }};
+
+  stream=await navigator.mediaDevices.getUserMedia(constraints);
+
+  if(role==="camera"){
+    $("video").srcObject=stream;
+    $("video").muted=true;
+    $("video").play().catch(()=>{});
+  }
+
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+}
+
+$("camera").onclick=async()=>{
+  try{
+    role="camera";
+    await setup();
+    status("Камера и микрофон готовы");
+  }catch(e){status("Ошибка: "+e.message)}
+};
+
+$("parent").onclick=async()=>{
+  try{
+    role="parent";
+    await setup();
+    status("Монитор и микрофон готовы");
+  }catch(e){status("Ошибка: "+e.message)}
+};
+
+$("create").onclick=async()=>{
+  try{
+    if(!pc)throw Error("Сначала выберите роль");
+
+    if(role==="camera"){
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+    }else{
+      const answer=await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+    }
+
+    status("Собираем сетевые данные...");
+    await waitIce();
+
+    $("out").value=JSON.stringify(pc.localDescription);
+    status("Данные готовы к передаче");
+  }catch(e){status("Ошибка: "+e.message)}
+};
+
+$("apply").onclick=async()=>{
+  try{
+    if(!pc)throw Error("Сначала выберите роль");
+
+    const desc=JSON.parse($("input").value);
+    await pc.setRemoteDescription(desc);
+
+    if(role==="parent" && desc.type==="offer"){
+      status("Предложение принято. Создайте ответ.");
+    }else if(role==="camera" && desc.type==="answer"){
+      status("Ответ принят. Устанавливаем соединение...");
+    }else{
+      status("Данные применены");
+    }
+  }catch(e){status("Ошибка: "+e.message)}
+};
+
+$("share").onclick=async()=>{
+  const value=$("out").value;
+  if(!value)return status("Сначала создайте данные");
+  try{
+    if(navigator.share){
+      await navigator.share({
+        title:"Lumi Local Connection",
+        text:value
+      });
+    }else{
+      await navigator.clipboard.writeText(value);
+      status("Скопировано. Можно вставить на втором iPhone.");
+    }
+  }catch(e){
+    if(e.name!=="AbortError")status("Не удалось поделиться: "+e.message);
+  }
+};
+
+$("copy").onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($("out").value);
+    status("Данные скопированы");
+  }catch(e){status("Ошибка копирования")}
+};
+</script>
+</body>
+</html>
