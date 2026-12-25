@@ -16,6 +16,7 @@ function setRole(next){
  $("createQrBtn").hidden=role!=="camera";$("cameraControls").hidden=role!=="camera";$("parentControls").hidden=role!=="parent";
  $("scanBtn").textContent=role==="camera"?"Сканировать ответ родителя":"Сканировать QR детского блока";
  $("preview").muted=role==="camera";$("preview").srcObject=null;
+ if(typeof updatePiPButton==="function")updatePiPButton();
 }
 function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;frame.classList.toggle("portrait",h>w);frame.classList.toggle("landscape",w>=h)}
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
@@ -201,6 +202,15 @@ $("parentMicBtn").onclick=toggleParentMic;
 $("screenDimBtn").onclick=()=>setScreenDim(!screenDimmed);$("screenDimOverlay").onclick=()=>setScreenDim(false);
 $("remoteFlipBtn").onclick=()=>sendCommand({type:"flip"});$("remoteQuality").onchange=e=>sendCommand({type:"quality",value:e.target.value});$("micBtn").onclick=()=>{remoteCameraMicEnabled=!remoteCameraMicEnabled;$("remoteMicLabel").textContent="Микрофон ребёнка: "+(remoteCameraMicEnabled?"вкл.":"выкл.");sendCommand({type:"mic",enabled:remoteCameraMicEnabled})};$("cameraMicBtn").onclick=()=>toggleMic();
 $("torchBtn").onclick=()=>setTorch(!torchEnabled);
+const pipButton=$("pipBtn");
+function supportsPiP(){return !!(preview&&((typeof preview.requestPictureInPicture==="function")||(typeof preview.webkitSetPresentationMode==="function")))}
+function updatePiPButton(){pipButton.hidden=role!=="parent"||!supportsPiP()}
+async function togglePiP(){if(role!=="parent")return;const active=getPreviewStream();if(!active?.getVideoTracks().some(t=>t.readyState==="live")){status("Сначала подключите видео с детского блока.");return}try{preview.muted=true;preview.playsInline=true;if(document.pictureInPictureElement===preview){if(typeof document.exitPictureInPicture==="function")await document.exitPictureInPicture();return}if(preview.webkitPresentationMode==="picture-in-picture"&&typeof preview.webkitSetPresentationMode==="function"){preview.webkitSetPresentationMode("inline");return}if(typeof preview.requestPictureInPicture==="function"){await preview.requestPictureInPicture();return}if(typeof preview.webkitSetPresentationMode==="function"){preview.webkitSetPresentationMode("picture-in-picture");return}status("Картинка в картинке не поддерживается этим браузером.")}catch(e){status("Не удалось включить PiP: "+(e?.message||"функция недоступна"))}}
+pipButton.addEventListener("click",togglePiP);
+preview.addEventListener("enterpictureinpicture",()=>status("Видео открыто в режиме «Картинка в картинке»."));
+preview.addEventListener("leavepictureinpicture",()=>status("Режим «Картинка в картинке» закрыт."));
+preview.addEventListener("webkitpresentationmodechanged",()=>{if(preview.webkitPresentationMode==="picture-in-picture")status("Видео открыто в режиме «Картинка в картинке».");else if(preview.webkitPresentationMode==="inline")status("Режим «Картинка в картинке» закрыт.")});
+
 
 const preview=$("preview"),videoFrame=preview.parentElement;
 let fullscreenRecoveryTimers=[];
@@ -255,5 +265,5 @@ $("fullscreenBtn").onclick=async()=>{try{
  }
  }catch(e){status("Не удалось открыть полноэкранный режим: "+e.message)}
 };
-setRole(role);updateState();
+setRole(role);updateState();updatePiPButton();
 })();
