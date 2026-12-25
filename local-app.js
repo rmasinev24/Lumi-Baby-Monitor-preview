@@ -258,11 +258,16 @@ $("fullscreenBtn").onclick=async()=>{try{
   const active=getPreviewStream();
   const liveVideo=active?.getVideoTracks().some(t=>t.readyState==="live");
   if(!liveVideo||preview.readyState<1){status(role==="parent"?"Видео пока не подключено. Запустите детский блок на втором устройстве и выполните сопряжение.":"Сначала запустите камеру детского блока.");return}
-  let nativeFullscreen=false;
-  try{if(videoFrame.requestFullscreen){await videoFrame.requestFullscreen();nativeFullscreen=true}
-   else if(videoFrame.webkitRequestFullscreen){await videoFrame.webkitRequestFullscreen();nativeFullscreen=true}}
-  catch(e){nativeFullscreen=false}
-  if(!nativeFullscreen){videoFrame.classList.add("app-fullscreen");document.body.classList.add("lumi-fullscreen")}
+  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(isIOS&&typeof preview.webkitEnterFullscreen==="function"){
+   // iOS Safari's native video player is the reliable fullscreen path.
+   // HTML controls cannot be layered over its native playback surface.
+   preview.webkitEnterFullscreen();
+   return;
+  }
+  if(videoFrame.requestFullscreen)await videoFrame.requestFullscreen();
+  else if(videoFrame.webkitRequestFullscreen)await videoFrame.webkitRequestFullscreen();
+  else{videoFrame.classList.add("app-fullscreen");document.body.classList.add("lumi-fullscreen")}
   requestAnimationFrame(()=>{adaptVideoFrame(preview);preview.play().catch(()=>{})});
  }
  }catch(e){status("Не удалось открыть полноэкранный режим: "+e.message)}
