@@ -38,3 +38,12 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
  .local-layout>div,.local-layout>aside{width:100%;min-width:0}
  .local-layout .local-card{width:100%}
 }
+
+/* Lumi Baby 1.0.8 layout containment fixes */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+.local-wrap,.local-layout,.local-layout>div,.local-layout>aside,.local-card{min-width:0;max-width:100%}
+.local-video-frame{width:100%;max-width:100%;min-width:0;contain:layout paint}
+.local-video{display:block;max-width:100%;min-width:0}
+.control-row{max-width:100%;min-width:0}.control-row>*{max-width:100%;min-width:0}
+.local-actions{min-width:0;max-width:100%}.local-actions button{min-width:0}
+@media(max-width:760px){.local-video-frame{width:100%!important;max-width:100%!important}.local-video-frame.portrait{width:min(100%,32.625vh)!important;max-width:100%!important}}
