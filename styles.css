@@ -94,3 +94,7 @@ body.dark .night-vision-btn{background:#403a55;color:#e3dcf5;border-color:#fffff
 body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
 @media(min-width:760px){.control-deck{grid-template-columns:1fr 1fr}.control-group{padding:17px}}
 @media(max-width:420px){.control-group{padding:13px;border-radius:18px}.control-grid{gap:7px}.control-tile{gap:8px;min-height:62px;padding:9px}.control-tile-icon{width:34px;height:34px}.night-setting{grid-template-columns:34px minmax(55px,1fr) auto auto;gap:6px;padding:9px 8px}.night-setting select{min-width:78px;font-size:11px}.night-vision-btn{padding:9px 8px;min-width:51px}.setting-field{padding:9px 10px}}
+
+/* Portrait camera feeds: full-width vertical preview, not a tiny centered tile. */
+.local-video-frame.portrait{width:min(100%,420px)!important;height:auto!important;min-height:0!important;aspect-ratio:9/16!important;margin-inline:auto!important;}
+.local-video-frame.landscape{width:100%;height:auto;aspect-ratio:16/9;}
