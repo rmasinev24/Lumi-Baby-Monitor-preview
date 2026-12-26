@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalSocket=null,meteredPeer=null,meteredRemote=null,signalRoomCode="",rtcIceServers=[],pendingIceCandidates=[],signalOfferStarted=false,signalHeartbeatTimer=null;
+let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null;
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -14,7 +14,7 @@ function setRole(next){
  $("roleHelp").textContent=role==="camera"?"Разместите устройство рядом с ребёнком, выберите камеру и покажите QR-код родительскому монитору.":"Запустите монитор, затем отсканируйте QR-код детского блока.";
  $("pairHelp").textContent=role==="camera"?"Создайте QR-код и отсканируйте ответ с родительского монитора.":"Запустите детский блок на другом устройстве, затем отсканируйте его QR-код.";
  $("createQrBtn").hidden=role!=="camera";$("cameraControls").hidden=role!=="camera";$("parentControls").hidden=role!=="parent";
- $("scanBtn").textContent=role==="camera"?"Сканировать ответ родителя":"Сканировать QR детского блока";$("autoCreateRoomBtn").hidden=role!=="camera";$("signalJoinRow").hidden=role!=="parent";
+ $("scanBtn").textContent=role==="camera"?"Сканировать ответ родителя":"Сканировать QR детского блока";
  $("preview").muted=role==="camera";$("preview").srcObject=null;
 }
 function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;const portrait=h>w;frame.classList.toggle("portrait",portrait);frame.classList.toggle("landscape",!portrait);frame.style.setProperty("--video-orientation",portrait?"portrait":"landscape");frame.style.aspectRatio=portrait?"9 / 16":"16 / 9";frame.style.height="auto"}
@@ -138,7 +138,7 @@ function updateState(){
  const camera=(role==="camera"?stream?.getVideoTracks()[0]:remoteStream?.getVideoTracks()[0]),audio=(role==="camera"?stream?.getAudioTracks()[0]:remoteStream?.getAudioTracks()[0]);
  $("cameraState").textContent=camera?(camera.enabled?"Активна":"Выключена"):"Не запущена";
  $("microphoneState").textContent=audio?(audio.enabled?"Включён":"Выключен"):"Не запущен";
- const rtc=meteredRemote?.state==="connected"?"connected":(pc?.connectionState||"new"),ice=meteredRemote?.state||pc?.iceConnectionState||"new";
+ const rtc=pc?.connectionState||"new",ice=pc?.iceConnectionState||"new";
  $("connectionState").textContent=pc?connectionLabel(rtc):"Не подключено";
  $("networkState").textContent=pc?connectionLabel(ice):"Ожидание подключения";
  if($("rtcState"))$("rtcState").textContent=pc?connectionLabel(rtc):"Не подключено";
@@ -158,172 +158,47 @@ function setControlChannel(channel){
   if(msg.type==="torch")await setTorch(msg.enabled);
  };
 }
-function sendCommand(data){if(meteredPeer?.state==="joined"){meteredPeer.send(data).catch(e=>status("Не удалось отправить команду: "+e.message));return true}if(controlChannel?.readyState==="open"){controlChannel.send(JSON.stringify(data));return true}status("Канал управления ещё не готов.");return false}
-function ensureRemoteAudio(){
+function sendCommand(data){if(controlChannel?.readyState==="open"){controlChannel.send(JSON.stringify(data));return true}status("Канал управления ещё не готов.");return false}
+function attachRemote(s){
+ if(!s)return;
+ if(!remoteStream)remoteStream=new MediaStream();
+ const incoming=s instanceof MediaStream?s.getTracks():[s];
+ incoming.forEach(track=>{if(!remoteStream.getTracks().some(t=>t.id===track.id))remoteStream.addTrack(track)});
+ // Keep remote audio separate from the preview element. On iOS Safari,
+ // an unmuted video element may refuse autoplay and leave the camera view black.
  let audio=$("remoteAudio");
  if(!audio){
   audio=document.createElement("audio");audio.id="remoteAudio";audio.autoplay=true;
   audio.playsInline=true;audio.setAttribute("playsinline","");document.body.appendChild(audio);
  }
- return audio;
-}
-function attachMeteredTrack(track,streams=[]){
- if(!track)return;
- if(!remoteStream)remoteStream=new MediaStream();
- if(!remoteStream.getTracks().some(t=>t.id===track.id))remoteStream.addTrack(track);
- if(role==="parent"&&track.kind==="video"){
-  const source=(streams||[]).find(s=>s?.getVideoTracks?.().some(t=>t.id===track.id))||new MediaStream([track]);
+ const audioTracks=remoteStream.getAudioTracks().filter(t=>t.readyState==="live");
+ audio.srcObject=new MediaStream(audioTracks);
+ audio.volume=1;
+ audio.play().catch(()=>status("Звук готов. Коснитесь страницы, чтобы включить воспроизведение."));
+ if(role==="parent"){
   const video=$("preview");
   video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.muted=true;
-  if(video.srcObject!==source)video.srcObject=source;
-  const playVideo=()=>{
-   if(track.readyState!=="live")return;
-   video.play().then(()=>{adaptVideoFrame(video);updateState()})
-    .catch(()=>status("Видеотрек получен. Коснитесь окна видео, чтобы разрешить воспроизведение."));
-  };
-  video.onloadedmetadata=()=>{adaptVideoFrame(video);playVideo()};
-  track.onunmute=playVideo;
-  track.onended=()=>{
-   const live=remoteStream?.getVideoTracks().filter(t=>t.readyState==="live")||[];
-   if(!live.length){video.pause();video.srcObject=null;status("Видеотрек завершился. Ожидаем восстановления видеосвязи…")}
-   updateState();
-  };
-  if(!track.muted)playVideo();
+  const videoTracks=remoteStream.getVideoTracks().filter(t=>t.readyState==="live");
+  if(videoTracks.length){
+   const videoOnly=new MediaStream(videoTracks);
+   if(!(video.srcObject instanceof MediaStream)||video.srcObject.getVideoTracks().map(t=>t.id).join(",")!==videoTracks.map(t=>t.id).join(","))video.srcObject=videoOnly;
+   video.onloadedmetadata=()=>adaptVideoFrame(video);
+   video.play().then(()=>{adaptVideoFrame(video);updateState()}).catch(()=>status("Видео получено. Коснитесь окна видео, чтобы запустить воспроизведение."));
+  }
  }
- if(track.kind==="audio"){
-  const audio=ensureRemoteAudio();
-  const audioTracks=remoteStream.getAudioTracks().filter(t=>t.readyState==="live");
-  audio.srcObject=new MediaStream(audioTracks);
-  audio.volume=1;
-  audio.play().catch(()=>status("Звук готов. Коснитесь страницы, чтобы включить воспроизведение."));
-  track.onended=()=>{audio.srcObject=new MediaStream(remoteStream.getAudioTracks().filter(t=>t.readyState==="live"));updateState()};
- }
- updateState();
-}
-function attachRemote(s){
- if(!s)return;
- const incoming=s instanceof MediaStream?s.getTracks():[s];
- incoming.forEach(track=>attachMeteredTrack(track,s instanceof MediaStream?[s]:[]));
 }
 function setupPeer(){
- pc=new RTCPeerConnection({iceServers:rtcIceServers});
+ pc=new RTCPeerConnection({iceServers:[]});
  pc.onconnectionstatechange=()=>{updateState();status(pc.connectionState==="connected"?"Соединение установлено. Оба микрофона выключены — включите нужный вручную.":"Состояние соединения: "+pc.connectionState)};
  pc.oniceconnectionstatechange=updateState;
  pc.ontrack=e=>{attachRemote(e.streams[0]||e.track);if(e.track){e.track.onunmute=()=>attachRemote(e.streams[0]||e.track);e.track.onended=updateState}};
  pc.ondatachannel=e=>setControlChannel(e.channel);
- pc.onicecandidate=e=>{if(e.candidate&&signalSocket?.connected&&signalRoomCode)signalSocket.emit("signal:ice-candidate",{roomCode:signalRoomCode,candidate:e.candidate.toJSON()})};
-
 }
-// Metered Publishable key: client-side key with restricted channel permissions.
-const METERED_PUBLISHABLE_KEY="pk_live_8999cda1c4c10575b713f8ca4b1902079f661445";
-function getMeteredApiKey(){
- if(!/^pk_live_[A-Za-z0-9_-]+$/.test(METERED_PUBLISHABLE_KEY))throw new Error("Не настроен Publishable key Metered.");
- return METERED_PUBLISHABLE_KEY;
-}
-function createMeteredPeer(){
- if(meteredPeer&&meteredPeer.state!=="closed")return meteredPeer;
- const MeteredPeerClass=window.MeteredPeer?.MeteredPeer;
- if(!MeteredPeerClass)throw new Error("Не загрузился Metered SDK. Проверьте подключение к интернету.");
- meteredPeer=new MeteredPeerClass({apiKey:getMeteredApiKey()});
- meteredRemote=null;
- meteredPeer.on("peer-joined",({peer:remote})=>{
-  meteredRemote=remote;
-  // A stream-added event fires only once, when its first track arrives.
-  // Audio and video may arrive separately, so bind every track independently.
-  remote.on("track",({track,streams})=>attachMeteredTrack(track,streams||[]));
-  remote.on("stream-added",({stream:incoming})=>attachRemote(incoming));
-  remote.on("stream-removed",({stream:removed})=>{
-   const removedIds=new Set(removed?.getTracks?.().map(t=>t.id)||[]);
-   if(remoteStream){
-    remoteStream.getTracks().filter(t=>removedIds.has(t.id)).forEach(t=>remoteStream.removeTrack(t));
-   }
-   const liveVideo=remoteStream?.getVideoTracks().filter(t=>t.readyState==="live")||[];
-   if(!liveVideo.length&&role==="parent"){$("preview").pause();$("preview").srcObject=null}
-   const audio=$("remoteAudio");
-   if(audio)audio.srcObject=new MediaStream(remoteStream?.getAudioTracks().filter(t=>t.readyState==="live")||[]);
-   updateState();
-  });
-  remote.on("state-change",({to})=>{if(to==="connected"){$("remoteFlipBtn").disabled=false;$("micBtn").disabled=false;status("Соединение установлено. Можно управлять камерой и микрофоном.");}if(to==="closed"){$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;}updateState();});
-  $("remoteFlipBtn").disabled=false;$("micBtn").disabled=false;
-  status("Второе устройство найдено. Устанавливаем защищённую видеосвязь…");
-  updateState();
- });
- meteredPeer.on("peer-left",()=>{
-  meteredRemote=null;remoteStream=null;$("preview").pause();$("preview").srcObject=null;
-  const audio=$("remoteAudio");if(audio)audio.srcObject=null;
-  $("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;
-  status("Второе устройство отключилось.");updateState();
- });
- meteredPeer.on("data",({data})=>{
-  if(role!=="camera"||!data||typeof data!=="object")return;
-  if(data.type==="flip")switchCamera();
-  if(data.type==="quality")setQuality(data.value);
-  if(data.type==="mic")toggleMic(data.enabled);
-  if(data.type==="torch")setTorch(data.enabled);
- });
- meteredPeer.on("state-change",({to})=>{
-  if(to==="reconnecting")status("Восстанавливаем соединение с Metered…");
-  if(to==="joined")status("Сервер сопряжения подключён. Ожидаем второе устройство…");
-  updateState();
- });
- meteredPeer.on("error",({err})=>status("Ошибка Metered: "+(err?.message||err?.name||"неизвестная ошибка")));
- return meteredPeer;
-}
-function makeRoomCode(){
- const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=new Uint8Array(8);
- crypto.getRandomValues(bytes);
- return Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
-}
-async function createSignalRoom(){
- try{
-  if(role!=="camera"||!pc||!stream)throw new Error("Сначала запустите детский блок.");
-  if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();
-  meteredPeer=null;
-  const peer=createMeteredPeer();
-  peer.addStream(stream,{role:"camera",label:"Lumi Baby camera"});
-  signalRoomCode=makeRoomCode();
-  await peer.join("lumi-room-"+signalRoomCode);
-  $("signalRoomDisplay").textContent=signalRoomCode;
-  status("Код создан. Введите его на родительском мониторе.");
- }catch(error){status("Автоподключение: "+(error?.message||error))}
-}
-async function joinSignalRoom(){
- try{
-  if(role!=="parent"||!pc||!stream)throw new Error("Сначала запустите родительский монитор.");
-  const code=$("signalRoomInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code))throw new Error("Введите код из 8 символов с экрана детского блока.");
-  if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();
-  meteredPeer=null;
-  const peer=createMeteredPeer();
-  peer.addStream(stream,{role:"parent",label:"Lumi Baby parent audio"});
-  await peer.join("lumi-room-"+code);
-  signalRoomCode=code;
-  localStorage.setItem("lumi-signal-room",code);
-  status("Подключились к комнате. Ожидаем видеосвязь…");
- }catch(error){status("Автоподключение: "+(error?.message||error))}
-}
-async function startSignalOffer(){
- if(role!=="camera"||!pc||!signalRoomCode||!signalSocket?.connected||signalOfferStarted)return;
- try{
-  if(pc.signalingState!=="stable")return;
-  signalOfferStarted=true;
-  setControlChannel(pc.createDataChannel("lumi-control"));
-  await pc.setLocalDescription(await pc.createOffer());
-  signalSocket.emit("signal:offer",{roomCode:signalRoomCode,description:pc.localDescription});
-  status("Предложение отправлено. Устанавливаем видеосвязь…");
- }catch(error){signalOfferStarted=false;status("Не удалось создать предложение: "+error.message)}
-}
-async function flushSignalCandidates(){
- if(!pc?.remoteDescription||!pendingIceCandidates.length)return;
- const candidates=pendingIceCandidates.splice(0);
- for(const candidate of candidates){try{await pc.addIceCandidate(candidate)}catch(error){console.warn("Lumi Baby: queued ICE candidate rejected",error)}}
-}
-
 async function prepare(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере/микрофону. Откройте страницу по HTTPS.");
-  pc?.close();if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();meteredPeer=null;meteredRemote=null;remoteStream=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());setupPeer();
+  pc?.close();remoteStream=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());setupPeer();
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
   stream=await navigator.mediaDevices.getUserMedia(constraints);
   stream.getTracks().forEach(t=>{if(t.kind==="audio")t.enabled=false;pc.addTrack(t,stream)});
@@ -493,7 +368,6 @@ async function copyData(){try{await navigator.clipboard.writeText($("outgoing").
 function stop(){
  stopQrRotation();setScreenDim(false);closeScanner();$("qrPanel").hidden=true;
  nightVisionManual=false;setNightVision(false);
- if(signalHeartbeatTimer){clearInterval(signalHeartbeatTimer);signalHeartbeatTimer=null}if(signalSocket){try{signalSocket.emit("room:leave")}catch{}signalSocket.disconnect();signalSocket=null}if(meteredPeer&&meteredPeer.state!=="closed"){meteredPeer.close().catch(()=>{});}meteredPeer=null;meteredRemote=null;signalRoomCode="";pendingIceCandidates=[];signalOfferStarted=false;
  pc?.close();pc=null;controlChannel=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null;
  $("startBtn").disabled=false;$("stopBtn").disabled=true;$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;$("parentMicBtn").disabled=true;$("torchBtn").hidden=true;
@@ -501,7 +375,7 @@ function stop(){
 }
 document.querySelectorAll("[data-role]").forEach(b=>b.addEventListener("click",()=>{stop();setRole(b.dataset.role)}));
 $("themeBtn").onclick=()=>{const dark=document.body.classList.toggle("dark");if(nightWasDark!==null)nightWasDark=dark;$("themeIcon").innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/><path d="m17.5 3 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>'};
-$("startBtn").onclick=prepare;$("stopBtn").onclick=stop;$("createQrBtn").onclick=createData;$("scanBtn").onclick=scanQR;$("autoCreateRoomBtn").onclick=createSignalRoom;$("autoJoinBtn").onclick=joinSignalRoom;$("signalRoomInput").value=localStorage.getItem("lumi-signal-room")||"";
+$("startBtn").onclick=prepare;$("stopBtn").onclick=stop;$("createQrBtn").onclick=createData;$("scanBtn").onclick=scanQR;
 $("createBtn").onclick=createData;$("applyBtn").onclick=applyData;$("shareBtn").onclick=shareData;$("copyBtn").onclick=copyData;
 $("qrPrevBtn").onclick=()=>{stopQrRotation();if(qrIndex>0){qrIndex--;drawQR()}};$("qrNextBtn").onclick=()=>{stopQrRotation();if(qrIndex<qrParts.length-1){qrIndex++;drawQR()}};
 $("cancelScanBtn").onclick=closeScanner;$("flipBtn").onclick=switchCamera;$("qualitySelect").onchange=e=>setQuality(e.target.value);
