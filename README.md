@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.25
+# Lumi Baby Monitor — Preview 1.0.26
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,9 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.25
+## Stability fixes in 1.0.26
+
+- Camera controls now use equal-height vertical tiles with centered icons, titles and descriptions; the flashlight tile is centered beneath the first row.
 
 - iOS inline preview video is kept in normal layout flow instead of being absolutely positioned, while the night-vision canvas and toolbar remain overlays.
 - Night Vision now starts disabled; automatic brightness processing only runs after the user explicitly selects Auto.
