@@ -1,24 +1,23 @@
-# Lumi Baby Monitor — Preview 1.0.21
+# Lumi Baby Monitor — Preview 1.0.22
 
-Preview обновлён на базе исходной версии 1.0.19. Основной репозиторий `rmasinev24/Lumi-Baby-Monitor` и его `main` не изменяются.
+Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
-## Сопряжение 1.0.21
+## Pairing
 
-- На детском блоке после запуска камеры нажать «Создать код подключения».
-- Код состоит из 8 символов и действует 5 минут.
-- На родительском устройстве запустить монитор, ввести код и нажать «Подключиться».
-- SDP offer/answer и ICE-кандидаты передаются через Metered Realtime Messaging (`SignallingClient`).
-- Видеопоток, аудио и команды управления остаются на отдельном прямом WebRTC PeerConnection.
-- Для WebRTC используется пустой список ICE-серверов (`iceServers: []`): TURN и облачный медиарелей не используются.
-- После установления прямого соединения код становится недействительным.
+- Camera device creates an 8-character code valid for 5 minutes.
+- Parent enters the code to pair.
+- Metered Realtime `SignallingClient` exchanges SDP and ICE only.
+- Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-Publishable Key хранится в клиентском коде. Это публичный ключ; доступ ограничивается настройками Metered для канала `lumi-room-*`.
+## Stability fixes in 1.0.22
 
-## Сохранённые функции
+- Rebuilt the HTML from the clean 1.0.19 baseline to remove duplicate/placeholder pairing markup.
+- Restored the Metered Realtime SDK script before the app script.
+- Stabilized inline video sizing on iOS Safari and after fullscreen transitions.
+- Reworked camera control layout to prevent overflow on narrow screens.
+- Kept the flashlight control visible when a live camera track exists; actual support is tested when toggled because some Safari versions omit the torch capability from `getCapabilities()`.
 
-Переключение камеры, управление микрофонами, качество видео, Night Vision, PiP, полноэкранный режим и управление через WebRTC DataChannel сохранены из 1.0.19.
-
-## Проверки
+## Validation
 
 ```bash
 node --test tests/*.test.js
