@@ -131,12 +131,16 @@ function initNightVision(){
  if(nightVisionTimer)clearInterval(nightVisionTimer);
  nightVisionTimer=setInterval(evaluateNightVision,2000);
 }
+function connectionLabel(state){return ({new:"Ожидает сопряжения",checking:"Проверяет связь",connecting:"Устанавливает связь",connected:"Подключено",completed:"Связь установлена",disconnected:"Связь прервана",failed:"Не удалось подключиться",closed:"Отключено"})[state]||"Ожидание подключения"}
 function updateState(){
  const camera=(role==="camera"?stream?.getVideoTracks()[0]:remoteStream?.getVideoTracks()[0]),audio=(role==="camera"?stream?.getAudioTracks()[0]:remoteStream?.getAudioTracks()[0]);
  $("cameraState").textContent=camera?(camera.enabled?"Активна":"Выключена"):"Не запущена";
  $("microphoneState").textContent=audio?(audio.enabled?"Включён":"Выключен"):"Не запущен";
- $("connectionState").textContent=pc?.connectionState||"Не подключено";
- $("networkState").textContent=pc?.iceConnectionState||"Ожидание";if($("rtcState"))$("rtcState").textContent=pc?.connectionState||"Не подключено";if($("telemetryPulse"))$("telemetryPulse").style.background=pc?.connectionState==="connected"?"#62bd91":pc?.connectionState==="connecting"?"#e5b66b":"#b9b4c6";
+ const rtc=pc?.connectionState||"new",ice=pc?.iceConnectionState||"new";
+ $("connectionState").textContent=pc?connectionLabel(rtc):"Не подключено";
+ $("networkState").textContent=pc?connectionLabel(ice):"Ожидание подключения";
+ if($("rtcState"))$("rtcState").textContent=pc?connectionLabel(rtc):"Не подключено";
+ if($("telemetryPulse"))$("telemetryPulse").style.background=rtc==="connected"?"#62bd91":rtc==="connecting"?"#e5b66b":"#b9b4c6";
  $("parentMicLabel").textContent="Микрофон родителя: "+(parentMicEnabled?"вкл.":"выкл.");
 }
 function setControlChannel(channel){
