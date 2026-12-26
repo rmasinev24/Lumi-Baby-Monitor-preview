@@ -52,3 +52,11 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 .video-toolbar button{pointer-events:auto}
 .video-toolbar .pip-btn[hidden]{display:none!important}
 .video-toolbar .pip-btn:not([hidden]){display:inline-flex!important}
+
+/* Lumi Baby 1.0.9: consistent role switching, PiP visibility and video fill */
+.local-video-frame,.local-video-frame.portrait,.local-video-frame.landscape{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important;overflow:hidden!important}
+.local-video-frame>.local-video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important}
+.video-toolbar{z-index:6!important;pointer-events:none}
+.video-toolbar button{pointer-events:auto}
+.video-toolbar .pip-btn[hidden]{display:none!important}
+.video-toolbar .pip-btn:not([hidden]){display:inline-flex!important}
