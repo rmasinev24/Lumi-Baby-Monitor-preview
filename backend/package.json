@@ -1,6 +1,6 @@
 {
   "name": "lumi-baby-signaling",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Socket.IO signaling server for Lumi Baby Monitor",
   "main": "server.js",
