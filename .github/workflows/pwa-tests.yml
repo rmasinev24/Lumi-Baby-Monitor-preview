@@ -2,7 +2,7 @@ name: Lumi Baby PWA checks
 
 on:
   push:
-    branches: [pre-release]
+    branches: [main]
   pull_request:
     branches: [pre-release]
 
