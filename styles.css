@@ -42,3 +42,6 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 /* Lumi Baby 1.0.7 — PiP control in the baby video toolbar */
 .video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
 .video-toolbar .pip-btn .ui-icon{width:18px;height:18px}
+
+/* Lumi Baby 1.0.11 — adaptive night mode */
+.night-mode-card .night-controls select{flex:1;min-width:0}.night-mode-card .night-schedule input{min-width:0;flex:1}.night-mode-card .night-indicator{font-size:10px;padding:7px 11px;border-radius:20px;background:#eee9fa;color:#7563aa}.night-mode-card .night-status{margin:12px 0 0}.local-video-frame.night-video .local-video{filter:brightness(.78) contrast(1.12) saturate(.82)}body.dark .night-mode-card .night-indicator{background:#49405f;color:#e1d7ff}
