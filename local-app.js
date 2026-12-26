@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalSocket=null,signalRoomCode="",rtcIceServers=[],pendingIceCandidates=[],signalOfferStarted=false,signalHeartbeatTimer=null;
+let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalSocket=null,meteredPeer=null,meteredRemote=null,signalRoomCode="",rtcIceServers=[],pendingIceCandidates=[],signalOfferStarted=false,signalHeartbeatTimer=null;
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -138,7 +138,7 @@ function updateState(){
  const camera=(role==="camera"?stream?.getVideoTracks()[0]:remoteStream?.getVideoTracks()[0]),audio=(role==="camera"?stream?.getAudioTracks()[0]:remoteStream?.getAudioTracks()[0]);
  $("cameraState").textContent=camera?(camera.enabled?"Активна":"Выключена"):"Не запущена";
  $("microphoneState").textContent=audio?(audio.enabled?"Включён":"Выключен"):"Не запущен";
- const rtc=pc?.connectionState||"new",ice=pc?.iceConnectionState||"new";
+ const rtc=meteredRemote?.state==="connected"?"connected":(pc?.connectionState||"new"),ice=meteredRemote?.state||pc?.iceConnectionState||"new";
  $("connectionState").textContent=pc?connectionLabel(rtc):"Не подключено";
  $("networkState").textContent=pc?connectionLabel(ice):"Ожидание подключения";
  if($("rtcState"))$("rtcState").textContent=pc?connectionLabel(rtc):"Не подключено";
@@ -158,7 +158,7 @@ function setControlChannel(channel){
   if(msg.type==="torch")await setTorch(msg.enabled);
  };
 }
-function sendCommand(data){if(controlChannel?.readyState==="open"){controlChannel.send(JSON.stringify(data));return true}status("Канал управления ещё не готов.");return false}
+function sendCommand(data){if(meteredPeer?.state==="joined"){meteredPeer.send(data).catch(e=>status("Не удалось отправить команду: "+e.message));return true}if(controlChannel?.readyState==="open"){controlChannel.send(JSON.stringify(data));return true}status("Канал управления ещё не готов.");return false}
 function attachRemote(s){
  if(!s)return;
  if(!remoteStream)remoteStream=new MediaStream();
@@ -197,114 +197,82 @@ function setupPeer(){
  pc.onicecandidate=e=>{if(e.candidate&&signalSocket?.connected&&signalRoomCode)signalSocket.emit("signal:ice-candidate",{roomCode:signalRoomCode,candidate:e.candidate.toJSON()})};
 
 }
-function getSignalUrl(){
- const value=$("signalUrl").value.trim().replace(/\/+$/,"");
- if(!value)throw new Error("Укажите адрес signaling-сервера.");
- return value;
+function getMeteredApiKey(){
+ const key=($("meteredApiKey")?.value||localStorage.getItem("lumi-metered-key")||"").trim();
+ if(!/^pk_live_[A-Za-z0-9_-]+$/.test(key))throw new Error("Введите корректный Publishable key Metered (pk_live_…).");
+ localStorage.setItem("lumi-metered-key",key);
+ return key;
 }
-async function loadSignalIceServers(){
- rtcIceServers=[];
- const value=localStorage.getItem("lumi-signal-url")||$("signalUrl").value.trim();
- if(!value)return;
- try{
-  const response=await fetch(value.replace(/\/+$/,"")+"/config",{cache:"no-store"});
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  const config=await response.json();
-  if(Array.isArray(config.iceServers))rtcIceServers=config.iceServers;
- }catch(error){console.warn("Lumi Baby: ICE config unavailable",error)}
-}
-function startSignalHeartbeat(){
- if(signalHeartbeatTimer)clearInterval(signalHeartbeatTimer);
- signalHeartbeatTimer=setInterval(()=>{
-  if(signalSocket?.connected&&signalRoomCode)signalSocket.emit("room:heartbeat",{roomCode:signalRoomCode});
- },60_000);
-}
-function signalAck(eventName,payload){
- return new Promise((resolve,reject)=>{
-  if(!signalSocket?.connected)return reject(new Error("Нет соединения с signaling-сервером."));
-  signalSocket.timeout(10000).emit(eventName,payload,(error,result)=>{
-   if(error)return reject(new Error("Сервер не ответил вовремя."));
-   if(!result?.ok)return reject(new Error(result?.error||"Ошибка signaling-сервера."));
-   resolve(result);
+function createMeteredPeer(){
+ if(meteredPeer&&meteredPeer.state!=="closed")return meteredPeer;
+ const MeteredPeerClass=window.MeteredPeer?.MeteredPeer;
+ if(!MeteredPeerClass)throw new Error("Не загрузился Metered SDK. Проверьте подключение к интернету.");
+ meteredPeer=new MeteredPeerClass({apiKey:getMeteredApiKey()});
+ meteredRemote=null;
+ meteredPeer.on("peer-joined",({peer:remote})=>{
+  meteredRemote=remote;
+  remote.on("stream-added",({stream:incoming})=>attachRemote(incoming));
+  remote.on("stream-removed",({stream:removed})=>{
+   if(remoteStream?.id===removed.id){remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null}
+   updateState();
   });
+  remote.on("state-change",updateState);
+  status("Второе устройство найдено. Устанавливаем защищённую видеосвязь…");
+  updateState();
  });
+ meteredPeer.on("peer-left",()=>{
+  meteredRemote=null;remoteStream=null;$("preview").srcObject=null;
+  const audio=$("remoteAudio");if(audio)audio.srcObject=null;
+  $("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;
+  status("Второе устройство отключилось.");updateState();
+ });
+ meteredPeer.on("data",({data})=>{
+  if(role!=="camera"||!data||typeof data!=="object")return;
+  if(data.type==="flip")switchCamera();
+  if(data.type==="quality")setQuality(data.value);
+  if(data.type==="mic")toggleMic(data.enabled);
+  if(data.type==="torch")setTorch(data.enabled);
+ });
+ meteredPeer.on("state-change",({to})=>{
+  if(to==="reconnecting")status("Восстанавливаем соединение с Metered…");
+  if(to==="joined")status("Сервер сопряжения подключён. Ожидаем второе устройство…");
+  updateState();
+ });
+ meteredPeer.on("error",({err})=>status("Ошибка Metered: "+(err?.message||err?.name||"неизвестная ошибка")));
+ return meteredPeer;
 }
-async function connectSignal(){
- if(signalSocket?.connected)return signalSocket;
- if(!window.io)throw new Error("Не загрузилась библиотека Socket.IO. Проверьте подключение к интернету.");
- const url=getSignalUrl();
- localStorage.setItem("lumi-signal-url",url);
- try{
-  const response=await fetch(url+"/config",{cache:"no-store"});
-  if(response.ok){
-   const config=await response.json();
-   if(Array.isArray(config.iceServers)){rtcIceServers=config.iceServers;if(pc)pc.setConfiguration({iceServers:rtcIceServers})}
-  }
- }catch(error){console.warn("Lumi Baby: could not refresh ICE configuration",error)}
- if(signalSocket){signalSocket.disconnect();signalSocket=null}
- const socket=window.io(url,{transports:["websocket","polling"],timeout:10000,reconnection:true});
- signalSocket=socket;
- socket.on("signal:offer",async payload=>{
-  if(role!=="parent"||!pc||payload?.roomCode!==signalRoomCode)return;
-  try{
-   await pc.setRemoteDescription(payload.description);
-   await flushSignalCandidates();
-   const answer=await pc.createAnswer();
-   await pc.setLocalDescription(answer);
-   socket.emit("signal:answer",{roomCode:signalRoomCode,description:pc.localDescription});
-   status("Ответ отправлен. Устанавливаем видеосвязь…");
-  }catch(error){status("Ошибка получения предложения: "+error.message)}
- });
- socket.on("signal:answer",async payload=>{
-  if(role!=="camera"||!pc||payload?.roomCode!==signalRoomCode)return;
-  try{
-   await pc.setRemoteDescription(payload.description);
-   await flushSignalCandidates();
-   status("Ответ принят. Устанавливаем видеосвязь…");
-  }catch(error){status("Ошибка применения ответа: "+error.message)}
- });
- socket.on("signal:ice-candidate",async payload=>{
-  if(!pc||payload?.roomCode!==signalRoomCode)return;
-  if(!payload.candidate)return;
-  try{
-   const candidate=new RTCIceCandidate(payload.candidate);
-   if(pc.remoteDescription)await pc.addIceCandidate(candidate);
-   else pendingIceCandidates.push(candidate);
-  }catch(error){console.warn("Lumi Baby: ICE candidate rejected",error)}
- });
- socket.on("room:peer-joined",()=>{if(role==="camera")startSignalOffer()});
- socket.on("room:peer-left",()=>status("Второе устройство отключилось. Можно подключить его повторно по коду."));
- socket.on("room:expired",()=>{signalRoomCode="";$("signalRoomDisplay").textContent="Код истёк";status("Срок действия кода подключения истёк. Создайте новый код.")});
- socket.on("disconnect",()=>status("Связь с signaling-сервером прервана. QR-подключение остаётся доступным."));
- await new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(new Error("Не удалось подключиться к signaling-серверу за 10 секунд.")),10000);
-  socket.once("connect",()=>{clearTimeout(timer);resolve()});
-  socket.once("connect_error",error=>{clearTimeout(timer);reject(new Error("Ошибка сервера: "+(error?.message||"нет ответа")))});
- });
- return socket;
+function makeRoomCode(){
+ const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",bytes=new Uint8Array(8);
+ crypto.getRandomValues(bytes);
+ return Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
 }
 async function createSignalRoom(){
  try{
-  if(role!=="camera"||!pc)throw new Error("Сначала запустите детский блок.");
-  await connectSignal();
-  const result=await signalAck("room:create",{role:"camera"});
-  signalRoomCode=result.roomCode;
-  signalOfferStarted=false;startSignalHeartbeat();
+  if(role!=="camera"||!pc||!stream)throw new Error("Сначала запустите детский блок.");
+  if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();
+  meteredPeer=null;
+  const peer=createMeteredPeer();
+  peer.addStream(stream,{role:"camera",label:"Lumi Baby camera"});
+  signalRoomCode=makeRoomCode();
+  await peer.join("lumi-room-"+signalRoomCode);
   $("signalRoomDisplay").textContent=signalRoomCode;
   status("Код создан. Введите его на родительском мониторе.");
- }catch(error){status("Автоподключение: "+error.message)}
+ }catch(error){status("Автоподключение: "+(error?.message||error))}
 }
 async function joinSignalRoom(){
  try{
-  if(role!=="parent"||!pc)throw new Error("Сначала запустите родительский монитор.");
+  if(role!=="parent"||!pc||!stream)throw new Error("Сначала запустите родительский монитор.");
   const code=$("signalRoomInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code))throw new Error("Введите код из 8 символов с экрана детского блока.");
-  await connectSignal();
-  await signalAck("room:join",{roomCode:code,role:"parent"});
-  signalRoomCode=code;startSignalHeartbeat();
+  if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();
+  meteredPeer=null;
+  const peer=createMeteredPeer();
+  peer.addStream(stream,{role:"parent",label:"Lumi Baby parent audio"});
+  await peer.join("lumi-room-"+code);
+  signalRoomCode=code;
   localStorage.setItem("lumi-signal-room",code);
   status("Подключились к комнате. Ожидаем видеосвязь…");
- }catch(error){status("Автоподключение: "+error.message)}
+ }catch(error){status("Автоподключение: "+(error?.message||error))}
 }
 async function startSignalOffer(){
  if(role!=="camera"||!pc||!signalRoomCode||!signalSocket?.connected||signalOfferStarted)return;
@@ -326,7 +294,7 @@ async function flushSignalCandidates(){
 async function prepare(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере/микрофону. Откройте страницу по HTTPS.");
-  pc?.close();remoteStream=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());await loadSignalIceServers();setupPeer();
+  pc?.close();if(meteredPeer&&meteredPeer.state!=="closed")await meteredPeer.close();meteredPeer=null;meteredRemote=null;remoteStream=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());setupPeer();
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
   stream=await navigator.mediaDevices.getUserMedia(constraints);
   stream.getTracks().forEach(t=>{if(t.kind==="audio")t.enabled=false;pc.addTrack(t,stream)});
@@ -496,7 +464,7 @@ async function copyData(){try{await navigator.clipboard.writeText($("outgoing").
 function stop(){
  stopQrRotation();setScreenDim(false);closeScanner();$("qrPanel").hidden=true;
  nightVisionManual=false;setNightVision(false);
- if(signalHeartbeatTimer){clearInterval(signalHeartbeatTimer);signalHeartbeatTimer=null}if(signalSocket){try{signalSocket.emit("room:leave")}catch{}signalSocket.disconnect();signalSocket=null}signalRoomCode="";pendingIceCandidates=[];signalOfferStarted=false;
+ if(signalHeartbeatTimer){clearInterval(signalHeartbeatTimer);signalHeartbeatTimer=null}if(signalSocket){try{signalSocket.emit("room:leave")}catch{}signalSocket.disconnect();signalSocket=null}if(meteredPeer&&meteredPeer.state!=="closed"){meteredPeer.close().catch(()=>{});}meteredPeer=null;meteredRemote=null;signalRoomCode="";pendingIceCandidates=[];signalOfferStarted=false;
  pc?.close();pc=null;controlChannel=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null;
  $("startBtn").disabled=false;$("stopBtn").disabled=true;$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;$("parentMicBtn").disabled=true;$("torchBtn").hidden=true;
@@ -504,7 +472,7 @@ function stop(){
 }
 document.querySelectorAll("[data-role]").forEach(b=>b.addEventListener("click",()=>{stop();setRole(b.dataset.role)}));
 $("themeBtn").onclick=()=>{const dark=document.body.classList.toggle("dark");if(nightWasDark!==null)nightWasDark=dark;$("themeIcon").innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/><path d="m17.5 3 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>'};
-$("startBtn").onclick=prepare;$("stopBtn").onclick=stop;$("createQrBtn").onclick=createData;$("scanBtn").onclick=scanQR;$("autoCreateRoomBtn").onclick=createSignalRoom;$("autoJoinBtn").onclick=joinSignalRoom;$("signalUrl").value=localStorage.getItem("lumi-signal-url")||"";$("signalRoomInput").value=localStorage.getItem("lumi-signal-room")||"";
+$("startBtn").onclick=prepare;$("stopBtn").onclick=stop;$("createQrBtn").onclick=createData;$("scanBtn").onclick=scanQR;$("autoCreateRoomBtn").onclick=createSignalRoom;$("autoJoinBtn").onclick=joinSignalRoom;$("meteredApiKey").value=localStorage.getItem("lumi-metered-key")||"";$("meteredApiKey").addEventListener("change",()=>{const v=$("meteredApiKey").value.trim();if(v)localStorage.setItem("lumi-metered-key",v);else localStorage.removeItem("lumi-metered-key")});$("signalRoomInput").value=localStorage.getItem("lumi-signal-room")||"";
 $("createBtn").onclick=createData;$("applyBtn").onclick=applyData;$("shareBtn").onclick=shareData;$("copyBtn").onclick=copyData;
 $("qrPrevBtn").onclick=()=>{stopQrRotation();if(qrIndex>0){qrIndex--;drawQR()}};$("qrNextBtn").onclick=()=>{stopQrRotation();if(qrIndex<qrParts.length-1){qrIndex++;drawQR()}};
 $("cancelScanBtn").onclick=closeScanner;$("flipBtn").onclick=switchCamera;$("qualitySelect").onchange=e=>setQuality(e.target.value);
