@@ -202,6 +202,40 @@ $("screenDimBtn").onclick=()=>setScreenDim(!screenDimmed);$("screenDimOverlay").
 $("remoteFlipBtn").onclick=()=>sendCommand({type:"flip"});$("remoteQuality").onchange=e=>sendCommand({type:"quality",value:e.target.value});$("micBtn").onclick=()=>{remoteCameraMicEnabled=!remoteCameraMicEnabled;$("remoteMicLabel").textContent="Микрофон ребёнка: "+(remoteCameraMicEnabled?"вкл.":"выкл.");sendCommand({type:"mic",enabled:remoteCameraMicEnabled})};$("cameraMicBtn").onclick=()=>toggleMic();
 $("torchBtn").onclick=()=>setTorch(!torchEnabled);
 
+const pipButton=$("pipBtn");
+async function togglePiP(){
+ if(role!=="parent"){status("PiP доступен в режиме «Родительский монитор».");return}
+ const active=getPreviewStream();
+ if(!active?.getVideoTracks().some(t=>t.readyState==="live")||preview.readyState<2){
+  status("Сначала подключите детский блок и дождитесь видео.");return;
+ }
+ try{
+  preview.playsInline=true;
+  preview.setAttribute("playsinline","");
+  preview.setAttribute("webkit-playsinline","");
+  if(document.pictureInPictureElement===preview){
+   if(typeof document.exitPictureInPicture==="function")await document.exitPictureInPicture();
+   return;
+  }
+  if(typeof preview.webkitSetPresentationMode==="function"){
+   preview.webkitSetPresentationMode(preview.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
+   return;
+  }
+  if(typeof preview.requestPictureInPicture==="function"){
+   await preview.requestPictureInPicture();return;
+  }
+  status("Этот браузер не поддерживает режим «Картинка в картинке».");
+ }catch(e){status("Не удалось включить PiP: "+(e?.message||"браузер отклонил запрос"))}
+}
+pipButton.addEventListener("click",togglePiP);
+preview.addEventListener("enterpictureinpicture",()=>status("Видео открыто в режиме «Картинка в картинке»."));
+preview.addEventListener("leavepictureinpicture",()=>status("Режим «Картинка в картинке» закрыт."));
+preview.addEventListener("webkitpresentationmodechanged",()=>{
+ if(preview.webkitPresentationMode==="picture-in-picture")status("Видео открыто в режиме «Картинка в картинке».");
+ else if(preview.webkitPresentationMode==="inline")status("Режим «Картинка в картинке» закрыт.");
+});
+
+
 const preview=$("preview"),videoFrame=preview.parentElement;
 let fullscreenRecoveryTimers=[];
 function clearFullscreenRecovery(){fullscreenRecoveryTimers.forEach(clearTimeout);fullscreenRecoveryTimers=[]}
