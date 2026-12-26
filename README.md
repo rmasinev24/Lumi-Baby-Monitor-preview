@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.22
+# Lumi Baby Monitor — Preview 1.0.23
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,9 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.22
+## Stability fixes in 1.0.23
+
+- Fixed a temporal-dead-zone error in `waitForVideoDimensions`: the timeout can no longer invoke `finish` before it is initialized.
 
 - Rebuilt the HTML from the clean 1.0.19 baseline to remove duplicate/placeholder pairing markup.
 - Restored the Metered Realtime SDK script before the app script.
