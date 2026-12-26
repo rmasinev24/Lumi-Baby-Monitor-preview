@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalClient=null,signalChannel=null,pairCode=null,pairExpiresAt=0,pairExpiryTimer=null,offerSent=false,pendingRemoteCandidates=[];
+let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="off",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalClient=null,signalChannel=null,pairCode=null,pairExpiresAt=0,pairExpiryTimer=null,offerSent=false,pendingRemoteCandidates=[];
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -127,7 +127,8 @@ function toggleNightVision(){
 function initNightVision(){
  for(const id of ["cameraNightMode","parentNightMode"])$(id).addEventListener("change",event=>configureNightVision(event.target.value));
  for(const id of ["cameraNightBtn","parentNightBtn"])$(id).addEventListener("click",toggleNightVision);
- $("cameraNightMode").value="auto";$("parentNightMode").value="auto";
+ nightVisionMode="off";nightVisionManual=false;setNightVision(false);
+ $("cameraNightMode").value="off";$("parentNightMode").value="off";
  evaluateNightVision();
  if(nightVisionTimer)clearInterval(nightVisionTimer);
  nightVisionTimer=setInterval(evaluateNightVision,2000);
@@ -200,6 +201,7 @@ async function prepare(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере/микрофону. Откройте страницу по HTTPS.");
   pc?.close();remoteStream=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());setupPeer();
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
+  setNightVision(false);
   stream=await navigator.mediaDevices.getUserMedia(constraints);
   stream.getTracks().forEach(t=>{if(t.kind==="audio")t.enabled=false;pc.addTrack(t,stream)});
   if(role==="camera"){const video=$("preview");video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");video.classList.remove("night-vision-active");$("nightVisionCanvas").hidden=true;video.srcObject=stream;adaptVideoFrame(video);await video.play().catch(()=>{});await waitForVideoDimensions(video);await video.play().catch(()=>{});refreshTorchControl(); }
