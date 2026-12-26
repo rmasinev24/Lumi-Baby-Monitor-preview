@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3000
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://rmasinev24.github.io}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
       # Optional TURN configuration. Keep credentials private.
       # ICE_SERVERS_JSON: ${ICE_SERVERS_JSON}
     expose:
