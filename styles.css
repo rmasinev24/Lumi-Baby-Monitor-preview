@@ -38,30 +38,3 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
  .local-layout>div,.local-layout>aside{width:100%;min-width:0}
  .local-layout .local-card{width:100%}
 }
-
-/* Lumi Baby 1.0.7 Picture in Picture */
-.video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:40px;padding:9px 11px}
-.video-toolbar .pip-btn[hidden]{display:none!important}
-.video-toolbar .pip-btn .ui-icon{width:20px;height:20px}
-
-/* Lumi Baby 1.0.8: stable video viewport and toolbar */
-.local-video-frame{position:relative!important;width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important;overflow:hidden!important}
-.local-video-frame.portrait,.local-video-frame.landscape{width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important}
-.local-video-frame>.local-video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
-.video-toolbar{z-index:5!important;pointer-events:none}
-.video-toolbar button{pointer-events:auto}
-.video-toolbar .pip-btn[hidden]{display:none!important}
-.video-toolbar .pip-btn:not([hidden]){display:inline-flex!important}
-
-/* Lumi Baby 1.0.9: consistent role switching, PiP visibility and video fill */
-.local-video-frame,.local-video-frame.portrait,.local-video-frame.landscape{position:relative!important;display:block!important;width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important;overflow:hidden!important}
-.local-video-frame>.local-video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important}
-.video-toolbar{z-index:6!important;pointer-events:none}
-.video-toolbar button{pointer-events:auto}
-.video-toolbar .pip-btn[hidden]{display:none!important}
-.video-toolbar .pip-btn:not([hidden]){display:inline-flex!important}
-
-/* 1.1.0: always-visible PiP affordance and clickable video controls */
-.video-toolbar{position:absolute;z-index:20;pointer-events:none}
-.video-toolbar button{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation}
-.video-toolbar .pip-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}
