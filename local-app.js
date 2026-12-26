@@ -17,7 +17,7 @@ function setRole(next){
  $("scanBtn").textContent=role==="camera"?"Сканировать ответ родителя":"Сканировать QR детского блока";
  $("preview").muted=role==="camera";$("preview").srcObject=null;
 }
-function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;frame.classList.toggle("portrait",h>w);frame.classList.toggle("landscape",w>=h)}
+function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;frame.classList.toggle("portrait",h>w);frame.classList.toggle("landscape",w>=h);frame.style.setProperty("--video-orientation",h>w?"portrait":"landscape")}
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
 function setNightVision(active){
  nightVisionActive=!!active;
