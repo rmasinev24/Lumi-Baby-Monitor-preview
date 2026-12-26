@@ -21,12 +21,73 @@ function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame")
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
 function setNightVision(active){
  nightVisionActive=!!active;
- $("preview").classList.toggle("night-vision-active",nightVisionActive);
+ $("preview").classList.toggle("night-vision-active",false);
+ const nvCanvas=$("nightVisionCanvas");
+ if(nvCanvas)nvCanvas.hidden=!nightVisionActive;
+ if(nightVisionActive)startNightVisionProcessing();else stopNightVisionProcessing();
  for(const prefix of ["cameraNight","parentNight"]){
   const button=$(prefix+"Btn"),select=$(prefix+"Mode");
   if(button){button.textContent=nightVisionActive?"Night Vision: вкл.":"Night Vision: выкл.";button.setAttribute("aria-pressed",String(nightVisionActive))}
   if(select&&select.value!==nightVisionMode)select.value=nightVisionMode;
  }
+}
+// Real-time software night vision: adaptive gamma + CLAHE on luminance.
+let nightVisionRaf=null,nightVisionLastFrame=0,nightVisionMaps=null;
+function stopNightVisionProcessing(){
+ if(nightVisionRaf!==null)cancelAnimationFrame(nightVisionRaf);
+ nightVisionRaf=null;nightVisionLastFrame=0;
+}
+function buildClaheMaps(luma,w,h,tilesX=8,tilesY=6){
+ const maps=new Array(tilesX*tilesY),tileW=w/tilesX,tileH=h/tilesY;
+ for(let ty=0;ty<tilesY;ty++)for(let tx=0;tx<tilesX;tx++){
+  const hist=new Uint32Array(256),x0=Math.floor(tx*tileW),x1=Math.floor((tx+1)*tileW),y0=Math.floor(ty*tileH),y1=Math.floor((ty+1)*tileH),count=(x1-x0)*(y1-y0);
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)hist[luma[y*w+x]]++;
+  const limit=Math.max(2,Math.floor(count/256*2.0));let excess=0;
+  for(let i=0;i<256;i++)if(hist[i]>limit){excess+=hist[i]-limit;hist[i]=limit}
+  const share=Math.floor(excess/256),remainder=excess-share*256;
+  for(let i=0;i<256;i++)hist[i]+=share+(i<remainder?1:0);
+  const map=new Uint8Array(256);let sum=0,first=-1;
+  for(let i=0;i<256;i++){sum+=hist[i];if(first<0&&sum>0)first=sum;map[i]=Math.max(0,Math.min(255,Math.round((sum-first)*255/Math.max(1,count-first))))}
+  maps[ty*tilesX+tx]=map;
+ }
+ return {maps,tilesX,tilesY,tileW,tileH};
+}
+function processNightVisionFrame(){
+ const video=$("preview"),canvas=$("nightVisionCanvas");
+ if(!nightVisionActive||!video||!canvas)return;
+ const now=performance.now();
+ if(now-nightVisionLastFrame>=66&&video.readyState>=2&&video.videoWidth&&video.videoHeight){
+  nightVisionLastFrame=now;
+  const scale=Math.min(1,480/video.videoWidth),w=Math.max(2,Math.round(video.videoWidth*scale)),h=Math.max(2,Math.round(video.videoHeight*scale));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  try{
+   ctx.drawImage(video,0,0,w,h);
+   const frame=ctx.getImageData(0,0,w,h),d=frame.data,luma=new Uint8Array(w*h);let total=0;
+   for(let p=0,j=0;p<d.length;p+=4,j++){
+    const y=Math.max(0,Math.min(255,Math.round(.2126*d[p]+.7152*d[p+1]+.0722*d[p+2])));
+    luma[j]=y;total+=y;
+   }
+   const mean=total/luma.length,gamma=Math.max(.78,Math.min(1.55,1+(82-mean)/185));
+   const clahe=buildClaheMaps(luma,w,h),{maps,tilesX,tilesY,tileW,tileH}=clahe;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,oldY=luma[i],gx=Math.max(0,Math.min(tilesX-1,(x+.5)/tileW-.5)),gy=Math.max(0,Math.min(tilesY-1,(y+.5)/tileH-.5));
+    const ax=Math.floor(gx),ay=Math.floor(gy),bx=Math.min(tilesX-1,ax+1),by=Math.min(tilesY-1,ay+1),fx=gx-ax,fy=gy-ay,v=oldY;
+    const a=maps[ay*tilesX+ax][v]*(1-fx)+maps[ay*tilesX+bx][v]*fx,b=maps[by*tilesX+ax][v]*(1-fx)+maps[by*tilesX+bx][v]*fx;
+    const local=a*(1-fy)+b*fy,g=Math.pow(oldY/255,gamma)*255;
+    const newY=Math.max(0,Math.min(238,Math.round(g*.58+local*.42)));
+    const gain=oldY>3?newY/oldY:0;
+    const p=i*4;
+    d[p]=Math.min(255,Math.round(d[p]*gain));d[p+1]=Math.min(255,Math.round(d[p+1]*gain));d[p+2]=Math.min(255,Math.round(d[p+2]*gain));
+   }
+   ctx.putImageData(frame,0,0);
+  }catch(e){canvas.hidden=true;return}
+ }
+ nightVisionRaf=requestAnimationFrame(processNightVisionFrame);
+}
+function startNightVisionProcessing(){
+ stopNightVisionProcessing();
+ nightVisionRaf=requestAnimationFrame(processNightVisionFrame);
 }
 function measureVideoBrightness(){
  const video=$("preview");
