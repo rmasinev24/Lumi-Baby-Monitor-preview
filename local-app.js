@@ -27,7 +27,7 @@ function setNightVision(active){
  if(nightVisionActive)startNightVisionProcessing();else stopNightVisionProcessing();
  for(const prefix of ["cameraNight","parentNight"]){
   const button=$(prefix+"Btn"),select=$(prefix+"Mode");
-  if(button){button.textContent=nightVisionActive?"Night Vision: вкл.":"Night Vision: выкл.";button.setAttribute("aria-pressed",String(nightVisionActive))}
+  if(button){button.textContent=nightVisionActive?"Вкл.":"Выкл.";button.setAttribute("aria-pressed",String(nightVisionActive))}
   if(select&&select.value!==nightVisionMode)select.value=nightVisionMode;
  }
 }
@@ -317,7 +317,7 @@ function toggleMic(force,remote=false){
 }
 async function setTorch(enabled){
  const track=stream?.getVideoTracks()[0],caps=track?.getCapabilities?.();if(!caps?.torch){status("Фонарик не поддерживается этой камерой.");return}
- try{await track.applyConstraints({advanced:[{torch:!!enabled}]});torchEnabled=!!enabled;$("torchBtn").textContent=torchEnabled?"Выключить фонарик":"Включить фонарик"}catch(e){status("Не удалось управлять фонариком: "+e.message)}
+ try{await track.applyConstraints({advanced:[{torch:!!enabled}]});torchEnabled=!!enabled;$("torchLabel").textContent=torchEnabled?"Выключить фонарик":"Фонарик";$("torchBtn").setAttribute("aria-pressed",String(torchEnabled))}catch(e){status("Не удалось управлять фонариком: "+e.message)}
 }
 async function shareData(){if(!$("outgoing").value)return status("Сначала создайте данные сопряжения.");try{if(navigator.share)await navigator.share({title:"Lumi Baby connection",text:$("outgoing").value});else await copyData()}catch(e){if(e.name!=="AbortError")status("Не удалось поделиться: "+e.message)}}
 async function copyData(){try{await navigator.clipboard.writeText($("outgoing").value);status("Данные скопированы.")}catch(e){status("Копирование недоступно. Выделите данные вручную.")}}
