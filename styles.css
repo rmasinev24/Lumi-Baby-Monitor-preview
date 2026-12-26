@@ -43,5 +43,6 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 .video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
 .video-toolbar .pip-btn .ui-icon{width:18px;height:18px}
 
-/* Lumi Baby 1.0.12 — software Night Vision image enhancement */
-.night-vision-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px}.night-vision-control label{font-size:11px;color:var(--muted)}.night-vision-control select{min-width:84px;flex:0 0 auto}.night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#51466f,#342d4c);color:#fff;border-color:#8f7bc7}.local-video.night-vision-active{filter:brightness(1.65) contrast(1.16) saturate(.86)}body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
+/* Lumi Baby 1.0.13 — real-time CLAHE and adaptive-gamma Night Vision */
+.night-vision-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px}.night-vision-control label{font-size:11px;color:var(--muted)}.night-vision-control select{min-width:84px;flex:0 0 auto}.night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#51466f,#342d4c);color:#fff;border-color:#8f7bc7}body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
+.night-vision-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#242238;z-index:1;pointer-events:none}.night-vision-canvas[hidden]{display:none!important}.local-video.night-vision-active{visibility:hidden}
