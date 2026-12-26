@@ -159,34 +159,52 @@ function setControlChannel(channel){
  };
 }
 function sendCommand(data){if(meteredPeer?.state==="joined"){meteredPeer.send(data).catch(e=>status("Не удалось отправить команду: "+e.message));return true}if(controlChannel?.readyState==="open"){controlChannel.send(JSON.stringify(data));return true}status("Канал управления ещё не готов.");return false}
-function attachRemote(s){
- if(!s)return;
- if(!remoteStream)remoteStream=new MediaStream();
- const incoming=s instanceof MediaStream?s.getTracks():[s];
- incoming.forEach(track=>{if(!remoteStream.getTracks().some(t=>t.id===track.id))remoteStream.addTrack(track)});
- // Keep remote audio separate from the preview element. On iOS Safari,
- // an unmuted video element may refuse autoplay and leave the camera view black.
+function ensureRemoteAudio(){
  let audio=$("remoteAudio");
  if(!audio){
   audio=document.createElement("audio");audio.id="remoteAudio";audio.autoplay=true;
   audio.playsInline=true;audio.setAttribute("playsinline","");document.body.appendChild(audio);
  }
- const audioTracks=remoteStream.getAudioTracks().filter(t=>t.readyState==="live");
- audio.srcObject=new MediaStream(audioTracks);
- audio.volume=1;
- audio.play().catch(()=>status("Звук готов. Коснитесь страницы, чтобы включить воспроизведение."));
- if(role==="parent"){
+ return audio;
+}
+function attachMeteredTrack(track,streams=[]){
+ if(!track)return;
+ if(!remoteStream)remoteStream=new MediaStream();
+ if(!remoteStream.getTracks().some(t=>t.id===track.id))remoteStream.addTrack(track);
+ if(role==="parent"&&track.kind==="video"){
+  const source=(streams||[]).find(s=>s?.getVideoTracks?.().some(t=>t.id===track.id))||new MediaStream([track]);
   const video=$("preview");
   video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
   video.muted=true;
-  const videoTracks=remoteStream.getVideoTracks().filter(t=>t.readyState==="live");
-  if(videoTracks.length){
-   const videoOnly=new MediaStream(videoTracks);
-   if(!(video.srcObject instanceof MediaStream)||video.srcObject.getVideoTracks().map(t=>t.id).join(",")!==videoTracks.map(t=>t.id).join(","))video.srcObject=videoOnly;
-   video.onloadedmetadata=()=>adaptVideoFrame(video);
-   video.play().then(()=>{adaptVideoFrame(video);updateState()}).catch(()=>status("Видео получено. Коснитесь окна видео, чтобы запустить воспроизведение."));
-  }
+  if(video.srcObject!==source)video.srcObject=source;
+  const playVideo=()=>{
+   if(track.readyState!=="live")return;
+   video.play().then(()=>{adaptVideoFrame(video);updateState()})
+    .catch(()=>status("Видеотрек получен. Коснитесь окна видео, чтобы разрешить воспроизведение."));
+  };
+  video.onloadedmetadata=()=>{adaptVideoFrame(video);playVideo()};
+  track.onunmute=playVideo;
+  track.onended=()=>{
+   const live=remoteStream?.getVideoTracks().filter(t=>t.readyState==="live")||[];
+   if(!live.length){video.pause();video.srcObject=null;status("Видеотрек завершился. Ожидаем восстановления видеосвязи…")}
+   updateState();
+  };
+  if(!track.muted)playVideo();
  }
+ if(role==="parent"&&track.kind==="audio"){
+  const audio=ensureRemoteAudio();
+  const audioTracks=remoteStream.getAudioTracks().filter(t=>t.readyState==="live");
+  audio.srcObject=new MediaStream(audioTracks);
+  audio.volume=1;
+  audio.play().catch(()=>status("Звук готов. Коснитесь страницы, чтобы включить воспроизведение."));
+  track.onended=()=>{audio.srcObject=new MediaStream(remoteStream.getAudioTracks().filter(t=>t.readyState==="live"));updateState()};
+ }
+ updateState();
+}
+function attachRemote(s){
+ if(!s)return;
+ const incoming=s instanceof MediaStream?s.getTracks():[s];
+ incoming.forEach(track=>attachMeteredTrack(track,s instanceof MediaStream?[s]:[]));
 }
 function setupPeer(){
  pc=new RTCPeerConnection({iceServers:rtcIceServers});
@@ -211,9 +229,19 @@ function createMeteredPeer(){
  meteredRemote=null;
  meteredPeer.on("peer-joined",({peer:remote})=>{
   meteredRemote=remote;
+  // A stream-added event fires only once, when its first track arrives.
+  // Audio and video may arrive separately, so bind every track independently.
+  remote.on("track",({track,streams})=>attachMeteredTrack(track,streams||[]));
   remote.on("stream-added",({stream:incoming})=>attachRemote(incoming));
   remote.on("stream-removed",({stream:removed})=>{
-   if(remoteStream?.id===removed.id){remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null}
+   const removedIds=new Set(removed?.getTracks?.().map(t=>t.id)||[]);
+   if(remoteStream){
+    remoteStream.getTracks().filter(t=>removedIds.has(t.id)).forEach(t=>remoteStream.removeTrack(t));
+   }
+   const liveVideo=remoteStream?.getVideoTracks().filter(t=>t.readyState==="live")||[];
+   if(!liveVideo.length&&role==="parent"){$("preview").pause();$("preview").srcObject=null}
+   const audio=$("remoteAudio");
+   if(audio)audio.srcObject=new MediaStream(remoteStream?.getAudioTracks().filter(t=>t.readyState==="live")||[]);
    updateState();
   });
   remote.on("state-change",({to})=>{if(to==="connected"){$("remoteFlipBtn").disabled=false;$("micBtn").disabled=false;status("Соединение установлено. Можно управлять камерой и микрофоном.");}if(to==="closed"){$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;}updateState();});
@@ -222,7 +250,7 @@ function createMeteredPeer(){
   updateState();
  });
  meteredPeer.on("peer-left",()=>{
-  meteredRemote=null;remoteStream=null;$("preview").srcObject=null;
+  meteredRemote=null;remoteStream=null;$("preview").pause();$("preview").srcObject=null;
   const audio=$("remoteAudio");if(audio)audio.srcObject=null;
   $("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;
   status("Второе устройство отключилось.");updateState();
