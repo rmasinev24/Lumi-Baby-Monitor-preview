@@ -6,13 +6,13 @@ const root = path.resolve(__dirname, "..");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
-test("preview service worker cache is versioned for 1.0.24", () => {
-  assert.ok(sw.includes('const CACHE = "lumi-baby-preview-1.0.24"'));
-  assert.ok(sw.includes('"./local-app.js?v=1.0.24"'));
-  assert.ok(sw.includes('"./styles.css?v=1.0.24"'));
+test("preview service worker cache is versioned for 1.0.25", () => {
+  assert.ok(sw.includes('const CACHE = "lumi-baby-preview-1.0.25"'));
+  assert.ok(sw.includes('"./local-app.js?v=1.0.25"'));
+  assert.ok(sw.includes('"./styles.css?v=1.0.25"'));
 });
 
 test("HTML cache-busting versions match the preview release", () => {
-  assert.ok(html.includes("local-app.js?v=1.0.24"));
-  assert.ok(html.includes("styles.css?v=1.0.24"));
+  assert.ok(html.includes("local-app.js?v=1.0.25"));
+  assert.ok(html.includes("styles.css?v=1.0.25"));
 });
