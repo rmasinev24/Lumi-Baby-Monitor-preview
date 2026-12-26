@@ -26,8 +26,8 @@ test("Metered automatic pairing uses a publishable key and room channels", () =>
   assert.ok(app.includes('$("signalRoomInput").value=localStorage.getItem("lumi-signal-room")||""'));
   assert.ok(app.includes('$("signalJoinRow").hidden=role!=="parent"'));
   assert.ok(app.includes('$("flipBtn").onclick=switchCamera'));
-  assert.ok(app.includes('$("cameraNightBtn")'));
-  assert.ok(app.includes('$("parentNightBtn")'));
+  assert.ok(app.includes('["cameraNight","parentNight"]'));
+  assert.ok(app.includes('function initNightVision()'));
 });
 
 test("automatic pairing retains QR fallback and validates room codes", () => {
