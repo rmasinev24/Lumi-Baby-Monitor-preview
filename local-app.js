@@ -191,7 +191,7 @@ function attachMeteredTrack(track,streams=[]){
   };
   if(!track.muted)playVideo();
  }
- if(role==="parent"&&track.kind==="audio"){
+ if(track.kind==="audio"){
   const audio=ensureRemoteAudio();
   const audioTracks=remoteStream.getAudioTracks().filter(t=>t.readyState==="live");
   audio.srcObject=new MediaStream(audioTracks);
