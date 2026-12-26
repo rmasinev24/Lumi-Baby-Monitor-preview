@@ -34,5 +34,5 @@ test("temporary code expires after five minutes and is invalidated after pairing
   assert.ok(app.includes("function expirePairCode()"));
   assert.ok(app.includes("function pairingCompleted()"));
   assert.ok(app.includes('"lumi-room-"+code'));
-  assert.ok(!html.includes('id="scanBtn"'));
+  assert.ok(html.includes('id="scanBtn" hidden'));
 });
