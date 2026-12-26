@@ -98,3 +98,9 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 /* Portrait camera feeds: full-width vertical preview, not a tiny centered tile. */
 .local-video-frame.portrait{width:min(100%,420px)!important;height:auto!important;min-height:0!important;aspect-ratio:9/16!important;margin-inline:auto!important;}
 .local-video-frame.landscape{width:100%;height:auto;aspect-ratio:16/9;}
+
+/* Keep video frame dimensions synchronized with the active camera orientation. */
+.local-video-frame{transition:aspect-ratio .12s ease;}
+.local-video-frame.portrait{width:min(100%,32.625vh);height:auto;min-height:0;aspect-ratio:9/16;margin-inline:auto;}
+.local-video-frame.landscape{width:100%;height:auto;min-height:220px;aspect-ratio:16/9;}
+.image-settings-icon{width:22px;height:22px;}
