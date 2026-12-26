@@ -7,16 +7,18 @@ const app = fs.readFileSync(path.join(root, "local-app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("preview retains the 1.0.19 camera/media feature baseline", () => {
-  assert.ok(html.includes("baby monitor · 1.0.22"));
-  assert.ok(html.includes("VERSION 1.0.22"));
-  assert.ok(html.includes("./local-app.js?v=1.0.22"));
-  assert.ok(html.includes("./styles.css?v=1.0.22"));
+  assert.ok(html.includes("baby monitor · 1.0.23"));
+  assert.ok(html.includes("VERSION 1.0.23"));
+  assert.ok(html.includes("./local-app.js?v=1.0.23"));
+  assert.ok(html.includes("./styles.css?v=1.0.23"));
   for (const id of ["flipBtn", "cameraNightMode", "cameraNightBtn", "parentNightMode", "parentNightBtn", "remoteFlipBtn", "remoteQuality", "cameraMicBtn", "micBtn", "parentMicBtn"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing control: " + id);
   }
   assert.ok(app.includes("function initNightVision()"));
   assert.ok(app.includes("frame.style.aspectRatio=\"16 / 9\""));
   assert.ok(app.includes("video.setAttribute(\"webkit-playsinline\",\"\")"));
+  const waitDimensions = app.slice(app.indexOf("function waitForVideoDimensions(video)"), app.indexOf("async function switchCamera()"));
+  assert.ok(waitDimensions.indexOf("const finish=") < waitDimensions.indexOf("timer=setTimeout(finish"), "finish must be initialized before the timer can call it");
 });
 
 test("Metered SignallingClient exchanges SDP and ICE while WebRTC media remains direct", () => {
