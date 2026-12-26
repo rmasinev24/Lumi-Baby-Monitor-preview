@@ -1,0 +1,20 @@
+name: Lumi Baby PWA checks
+
+on:
+  push:
+    branches: [pre-release]
+  pull_request:
+    branches: [pre-release]
+
+jobs:
+  pwa-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/*.test.js
+      - run: node --check local-app.js
+      - run: node --check backend/server.js
+      - run: node --check sw.js
