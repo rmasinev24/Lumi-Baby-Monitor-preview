@@ -134,3 +134,14 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 .local-video-frame>.video-toolbar{z-index:3!important}
 .local-video-frame.portrait{aspect-ratio:9/16!important;min-height:0!important}
 .local-video-frame.landscape{aspect-ratio:16/9!important;min-height:190px!important}
+
+/* 1.0.26: balanced, consistent camera-control tiles on narrow screens. */
+#cameraControls .control-grid{align-items:stretch;gap:10px}
+#cameraControls .control-tile{min-height:132px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;border-radius:18px}
+#cameraControls .control-tile-icon{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;flex:none}
+#cameraControls .control-tile-icon svg{width:23px;height:23px;display:block}
+#cameraControls .control-tile-copy{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#cameraControls .control-tile-copy b{width:100%;font-size:12px;line-height:1.35;text-align:center;overflow-wrap:anywhere;white-space:normal}
+#cameraControls .control-tile-copy small{width:100%;margin:0;font-size:10px;line-height:1.35;text-align:center;white-space:normal}
+#cameraControls #torchBtn{grid-column:1/-1;width:calc(50% - 5px);justify-self:center;justify-content:center}
+@media(max-width:420px){#cameraControls .control-tile{min-height:128px;padding:12px 8px;gap:8px}#cameraControls .control-tile-icon{width:42px;height:42px}#cameraControls .control-tile-copy b{font-size:11px}#cameraControls .control-tile-copy small{font-size:9px}#cameraControls #torchBtn{width:calc(50% - 4px)}}
