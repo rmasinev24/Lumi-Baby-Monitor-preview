@@ -338,8 +338,10 @@ function refreshTorchControl(){
 }
 function waitForVideoDimensions(video){
  return new Promise(resolve=>{
-  let done=false;const timer=setTimeout(finish,1500);
+  let done=false;
+  let timer;
   const finish=()=>{if(done)return;done=true;clearTimeout(timer);video.removeEventListener("loadedmetadata",finish);video.removeEventListener("resize",finish);requestAnimationFrame(()=>requestAnimationFrame(()=>{adaptVideoFrame(video);resolve()}))};
+  timer=setTimeout(finish,1500);
   video.addEventListener("loadedmetadata",finish,{once:true});video.addEventListener("resize",finish,{once:true});
   if(video.readyState>=1&&video.videoWidth&&video.videoHeight)finish();
  });
