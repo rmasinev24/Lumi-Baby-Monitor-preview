@@ -38,3 +38,7 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
  .local-layout>div,.local-layout>aside{width:100%;min-width:0}
  .local-layout .local-card{width:100%}
 }
+
+/* Lumi Baby 1.0.7 — PiP control in the baby video toolbar */
+.video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
+.video-toolbar .pip-btn .ui-icon{width:18px;height:18px}
