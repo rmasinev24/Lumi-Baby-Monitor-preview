@@ -46,3 +46,51 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 /* Lumi Baby 1.0.13 — real-time CLAHE and adaptive-gamma Night Vision */
 .night-vision-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px}.night-vision-control label{font-size:11px;color:var(--muted)}.night-vision-control select{min-width:84px;flex:0 0 auto}.night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#51466f,#342d4c);color:#fff;border-color:#8f7bc7}body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
 .night-vision-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#242238;z-index:1;pointer-events:none}.night-vision-canvas[hidden]{display:none!important}.local-video.night-vision-active{visibility:hidden}
+/* Lumi Baby 1.0.14 — unified control deck */
+.control-deck{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+.control-group{min-width:0;padding:16px;border:1px solid rgba(255,255,255,.92);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(247,244,253,.76));box-shadow:0 8px 26px rgba(70,55,110,.055);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.control-group-head{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+.control-group-mark,.setting-symbol{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#eee9fa,#e6def7);color:#806db9}
+.control-group-mark svg{width:20px;height:20px}
+.control-group-head h3{margin:0;color:var(--ink);font:750 13px Manrope}
+.control-group-head p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.control-tile{display:flex;align-items:center;gap:10px;min-width:0;min-height:66px;padding:11px;border:1px solid rgba(142,122,203,.13);border-radius:15px;background:rgba(255,255,255,.76);color:var(--ink);text-align:left;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.control-tile:active{transform:scale(.985)}
+.control-tile:disabled{opacity:.42;cursor:not-allowed}
+.control-tile[aria-pressed="true"]{background:linear-gradient(145deg,#f0ebfb,#e8e0f8);border-color:#b9a9e3}
+.control-tile-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:#eee9fa;color:#806db9}
+.control-tile-icon svg{width:20px;height:20px}
+.control-tile-copy{display:block;min-width:0}
+.control-tile-copy b{display:block;font:700 11px Manrope;line-height:1.35;overflow-wrap:anywhere}
+.control-tile-copy small{display:block;margin-top:3px;color:var(--muted);font-size:9px;line-height:1.3}
+.control-options{display:grid;gap:9px}
+.setting-field{display:grid;grid-template-columns:1fr minmax(0,1.1fr);align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(142,122,203,.12);border-radius:14px;background:rgba(255,255,255,.72)}
+.setting-field>span{font-size:11px;font-weight:650;color:var(--ink)}
+.setting-field select,.night-setting select{width:100%;min-width:0;padding:10px 11px;border:1px solid rgba(142,122,203,.18);border-radius:11px;background:#fff;color:var(--ink);font:500 12px 'DM Sans';outline:none}
+.night-setting{display:grid;grid-template-columns:38px minmax(70px,1fr) auto auto;align-items:center;gap:9px;padding:10px 11px;border:1px solid rgba(142,122,203,.14);border-radius:14px;background:rgba(255,255,255,.72)}
+.night-setting .setting-symbol{width:36px;height:36px}
+.night-setting .setting-symbol svg{width:19px;height:19px}
+.night-setting-copy{min-width:0}
+.night-setting-copy b{display:block;font:700 11px Manrope;color:var(--ink)}
+.night-setting-copy small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.night-setting select{width:auto;min-width:90px;padding:9px 7px}
+.night-vision-btn{min-width:58px;padding:9px 11px;border:1px solid #dcd3ef;border-radius:11px;background:#f1edf9;color:#71619f;font:700 11px 'DM Sans';cursor:pointer}
+.night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#51466f,#342d4c);color:#fff;border-color:#8f7bc7}
+.setting-action{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:1px solid rgba(142,122,203,.14);border-radius:14px;background:rgba(255,255,255,.72);color:var(--ink);text-align:left;cursor:pointer}
+.setting-action .setting-symbol{width:36px;height:36px}
+.setting-action .setting-symbol svg{width:19px;height:19px}
+.setting-action>span:nth-child(2){min-width:0;flex:1}
+.setting-action b{display:block;font:700 11px Manrope}
+.setting-action small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.setting-chevron{font-size:22px;color:#a89bc9}
+.setting-action[aria-pressed="true"]{background:#eee9fa;border-color:#b9a9e3}
+body.dark .control-group{background:linear-gradient(145deg,rgba(48,44,66,.94),rgba(35,32,50,.92));border-color:#ffffff12}
+body.dark .control-group-mark,body.dark .control-tile-icon,body.dark .night-setting .setting-symbol,body.dark .setting-action .setting-symbol{background:#49405f;color:#d4c6ff}
+body.dark .control-tile,body.dark .setting-field,body.dark .night-setting,body.dark .setting-action{background:#ffffff08;border-color:#ffffff16;color:#f2effa}
+body.dark .control-tile[aria-pressed="true"],body.dark .setting-action[aria-pressed="true"]{background:#51466f}
+body.dark .setting-field select,body.dark .night-setting select{background:#302c40;border-color:#ffffff18;color:#f2effa}
+body.dark .night-vision-btn{background:#403a55;color:#e3dcf5;border-color:#ffffff18}
+body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
+@media(min-width:760px){.control-deck{grid-template-columns:1fr 1fr}.control-group{padding:17px}}
+@media(max-width:420px){.control-group{padding:13px;border-radius:18px}.control-grid{gap:7px}.control-tile{gap:8px;min-height:62px;padding:9px}.control-tile-icon{width:34px;height:34px}.night-setting{grid-template-columns:34px minmax(55px,1fr) auto auto;gap:6px;padding:9px 8px}.night-setting select{min-width:78px;font-size:11px}.night-vision-btn{padding:9px 8px;min-width:51px}.setting-field{padding:9px 10px}}
