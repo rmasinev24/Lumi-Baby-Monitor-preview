@@ -20,7 +20,7 @@ test("Metered automatic pairing uses a publishable key and room channels", () =>
   assert.ok(app.includes('peer.addStream(stream'));
   assert.ok(app.includes('peer.join("lumi-room-"+signalRoomCode)'));
   assert.ok(app.includes('peer.join("lumi-room-"+code)'));
-  assert.ok(app.includes('peer.on("data"'));
+  assert.ok(app.includes('meteredPeer.on("data"'));
 });
 
 test("automatic pairing retains QR fallback and validates room codes", () => {
