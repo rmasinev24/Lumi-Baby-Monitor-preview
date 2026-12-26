@@ -43,5 +43,5 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 .video-toolbar .pip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 12px;cursor:pointer;touch-action:manipulation}
 .video-toolbar .pip-btn .ui-icon{width:18px;height:18px}
 
-/* Lumi Baby 1.0.11 — adaptive night mode */
-.night-mode-card .night-controls select{flex:1;min-width:0}.night-mode-card .night-schedule input{min-width:0;flex:1}.night-mode-card .night-indicator{font-size:10px;padding:7px 11px;border-radius:20px;background:#eee9fa;color:#7563aa}.night-mode-card .night-status{margin:12px 0 0}.local-video-frame.night-video .local-video{filter:brightness(.78) contrast(1.12) saturate(.82)}body.dark .night-mode-card .night-indicator{background:#49405f;color:#e1d7ff}
+/* Lumi Baby 1.0.12 — software Night Vision image enhancement */
+.night-vision-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px}.night-vision-control label{font-size:11px;color:var(--muted)}.night-vision-control select{min-width:84px;flex:0 0 auto}.night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#51466f,#342d4c);color:#fff;border-color:#8f7bc7}.local-video.night-vision-active{filter:brightness(1.65) contrast(1.16) saturate(.86)}body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135deg,#a995e6,#7561b5);color:#fff}
