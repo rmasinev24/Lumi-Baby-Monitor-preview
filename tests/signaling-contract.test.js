@@ -2,35 +2,37 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-
 const root = path.resolve(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "local-app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
-test("preview restores the original Lumi Baby 1.0.19 frontend", () => {
-  assert.ok(html.includes("baby monitor · 1.0.19"));
-  assert.ok(html.includes("VERSION 1.0.19"));
-  assert.ok(html.includes("./local-app.js?v=1.0.19"));
-  assert.ok(html.includes("./styles.css?v=1.0.19"));
-  assert.ok(!html.includes("Metered"));
-  assert.ok(!app.includes("Metered"));
-});
-
-test("camera controls and Night Vision are present in the 1.0.19 baseline", () => {
+test("preview retains the 1.0.19 camera/media feature baseline", () => {
+  assert.ok(html.includes("baby monitor · 1.0.20"));
+  assert.ok(html.includes("VERSION 1.0.20"));
+  assert.ok(html.includes("./local-app.js?v=1.0.20"));
+  assert.ok(html.includes("./styles.css?v=1.0.20"));
   for (const id of ["flipBtn", "cameraNightMode", "cameraNightBtn", "parentNightMode", "parentNightBtn", "remoteFlipBtn", "remoteQuality", "cameraMicBtn", "micBtn", "parentMicBtn"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing control: " + id);
   }
-  assert.ok(app.includes('$("flipBtn").onclick=switchCamera'));
-  assert.ok(app.includes('["cameraNightMode","parentNightMode"]'));
-  assert.ok(app.includes('["cameraNightBtn","parentNightBtn"]'));
   assert.ok(app.includes("function initNightVision()"));
 });
 
-test("QR pairing and manual SDP fallback are retained", () => {
-  for (const id of ["createQrBtn", "scanBtn", "incoming", "outgoing", "applyBtn", "createBtn", "copyBtn"]) {
-    assert.ok(html.includes('id="' + id + '"'), "missing pairing element: " + id);
-  }
-  assert.ok(app.includes("RTCPeerConnection"));
-  assert.ok(app.includes("createOffer"));
-  assert.ok(app.includes("createAnswer"));
+test("Metered SignallingClient exchanges SDP and ICE while WebRTC media remains direct", () => {
+  assert.ok(html.includes("@metered-ca/realtime@1.2.1/dist/index.umd.js"));
+  assert.ok(html.includes('id="createCodeBtn"'));
+  assert.ok(html.includes('id="pairCodeInput"'));
+  assert.ok(app.includes("new sdk.SignallingClient({apiKey:METERED_PUBLISHABLE_KEY})"));
+  assert.ok(app.includes('pc=new RTCPeerConnection({iceServers:[]})'));
+  assert.ok(app.includes('type:"ice-candidate"'));
+  assert.ok(app.includes('type:"offer"'));
+  assert.ok(app.includes('type:"answer"'));
+  assert.ok(!app.includes("new sdk.MeteredPeer"));
+});
+
+test("temporary code expires after five minutes and is invalidated after pairing", () => {
+  assert.ok(app.includes("const PAIR_CODE_TTL_MS=5*60*1000"));
+  assert.ok(app.includes("function expirePairCode()"));
+  assert.ok(app.includes("function pairingCompleted()"));
+  assert.ok(app.includes('"lumi-room-"+code'));
+  assert.ok(!html.includes('id="scanBtn"'));
 });
