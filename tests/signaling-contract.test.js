@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("Metered SDK is loaded before the application", () => {
   const sdk = html.indexOf("@metered-ca/realtime/dist/index.umd.js");
-  const appScript = html.indexOf("local-app.js?v=1.0.24");
+  const appScript = html.indexOf("local-app.js?v=1.0.25");
   assert.ok(sdk >= 0 && appScript > sdk);
 });
 
@@ -22,6 +22,12 @@ test("Metered automatic pairing uses a publishable key and room channels", () =>
   assert.ok(app.includes('peer.join("lumi-room-"+signalRoomCode)'));
   assert.ok(app.includes('peer.join("lumi-room-"+code)'));
   assert.ok(app.includes('meteredPeer.on("data"'));
+  assert.ok(!app.includes('$("meteredApiKey")'));
+  assert.ok(app.includes('$("signalRoomInput").value=localStorage.getItem("lumi-signal-room")||""'));
+  assert.ok(app.includes('$("signalJoinRow").hidden=role!=="parent"'));
+  assert.ok(app.includes('$("flipBtn").onclick=switchCamera'));
+  assert.ok(app.includes('$("cameraNightBtn")'));
+  assert.ok(app.includes('$("parentNightBtn")'));
 });
 
 test("automatic pairing retains QR fallback and validates room codes", () => {
