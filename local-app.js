@@ -202,6 +202,10 @@ $("screenDimBtn").onclick=()=>setScreenDim(!screenDimmed);$("screenDimOverlay").
 $("remoteFlipBtn").onclick=()=>sendCommand({type:"flip"});$("remoteQuality").onchange=e=>sendCommand({type:"quality",value:e.target.value});$("micBtn").onclick=()=>{remoteCameraMicEnabled=!remoteCameraMicEnabled;$("remoteMicLabel").textContent="Микрофон ребёнка: "+(remoteCameraMicEnabled?"вкл.":"выкл.");sendCommand({type:"mic",enabled:remoteCameraMicEnabled})};$("cameraMicBtn").onclick=()=>toggleMic();
 $("torchBtn").onclick=()=>setTorch(!torchEnabled);
 
+
+
+
+const preview=$("preview"),videoFrame=preview.parentElement;
 const pipButton=$("pipBtn");
 async function togglePiP(){
  if(role!=="parent"){status("PiP доступен в режиме «Родительский монитор».");return}
@@ -234,9 +238,6 @@ preview.addEventListener("webkitpresentationmodechanged",()=>{
  if(preview.webkitPresentationMode==="picture-in-picture")status("Видео открыто в режиме «Картинка в картинке».");
  else if(preview.webkitPresentationMode==="inline")status("Режим «Картинка в картинке» закрыт.");
 });
-
-
-const preview=$("preview"),videoFrame=preview.parentElement;
 let fullscreenRecoveryTimers=[];
 function clearFullscreenRecovery(){fullscreenRecoveryTimers.forEach(clearTimeout);fullscreenRecoveryTimers=[]}
 function getPreviewStream(){
