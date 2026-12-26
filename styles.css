@@ -60,3 +60,8 @@ body.dark{--bg:#171624;--ink:#f2effa;--muted:#aaa4bb;--card:rgba(43,40,59,.78);-
 .video-toolbar button{pointer-events:auto}
 .video-toolbar .pip-btn[hidden]{display:none!important}
 .video-toolbar .pip-btn:not([hidden]){display:inline-flex!important}
+
+/* 1.1.0: always-visible PiP affordance and clickable video controls */
+.video-toolbar{position:absolute;z-index:20;pointer-events:none}
+.video-toolbar button{position:relative;z-index:21;pointer-events:auto;touch-action:manipulation}
+.video-toolbar .pip-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}
