@@ -104,3 +104,5 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 .local-video-frame.portrait{width:min(100%,32.625vh);height:auto;min-height:0;aspect-ratio:9/16;margin-inline:auto;}
 .local-video-frame.landscape{width:100%;height:auto;min-height:220px;aspect-ratio:16/9;}
 .image-settings-icon{width:22px;height:22px;}
+
+.connection-icon{display:block;width:25px;height:25px;}
