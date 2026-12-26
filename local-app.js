@@ -190,7 +190,7 @@ function attachRemote(s){
 function setupPeer(){
  pc=new RTCPeerConnection({iceServers:[]});
  pc.onconnectionstatechange=()=>{updateState();if(pc?.connectionState==="connected"){pairingCompleted();status("Соединение установлено напрямую. Оба микрофона выключены — включите нужный вручную.")}else status("Состояние соединения: "+pc.connectionState)};
- pc.onicecandidate=event=>{if(event.candidate)publishSignal({type:"ice-candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate}).catch(e=>status("Не удалось передать ICE-кандидат: "+e.message))};
+ pc.onicecandidate=event=>{if(event.candidate&&signalClient&&signalChannel&&pc?.connectionState!=="connected")publishSignal({type:"ice-candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate}).catch(e=>status("Не удалось передать ICE-кандидат: "+e.message))};
  pc.oniceconnectionstatechange=updateState;
  pc.ontrack=e=>{attachRemote(e.streams[0]||e.track);if(e.track){e.track.onunmute=()=>attachRemote(e.streams[0]||e.track);e.track.onended=updateState}};
  pc.ondatachannel=e=>setControlChannel(e.channel);
