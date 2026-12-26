@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightMode="auto",nightManualActive=false,nightAutoActive=false,nightWasDark=null,nightTimer=null;
+let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="auto",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null;
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -19,72 +19,56 @@ function setRole(next){
 }
 function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;frame.classList.toggle("portrait",h>w);frame.classList.toggle("landscape",w>=h)}
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
-function setNightActive(value,reason){
- const active=!!value;
- if(active!==document.body.classList.contains("dark")&&active){
-  if(nightWasDark===null)nightWasDark=document.body.classList.contains("dark");
-  document.body.classList.add("dark");
- }else if(!active&&nightWasDark!==null){
-  document.body.classList.toggle("dark",nightWasDark);nightWasDark=null;
+function setNightVision(active){
+ nightVisionActive=!!active;
+ $("preview").classList.toggle("night-vision-active",nightVisionActive);
+ for(const prefix of ["cameraNight","parentNight"]){
+  const button=$(prefix+"Btn"),select=$(prefix+"Mode");
+  if(button){button.textContent=nightVisionActive?"Night Vision: вкл.":"Night Vision: выкл.";button.setAttribute("aria-pressed",String(nightVisionActive))}
+  if(select&&select.value!==nightVisionMode)select.value=nightVisionMode;
  }
- $("preview").parentElement.classList.toggle("night-video",active);$("themeBtn").disabled=active;
- $("nightIndicator").textContent=active?"Ночь":"День";
- $("nightManualBtn").textContent=active?"Выключить ночной режим":"Включить ночной режим";
- $("nightManualBtn").setAttribute("aria-pressed",String(active));
- if(reason)$("nightModeStatus").textContent=reason;
 }
-function isInsideNightSchedule(now,start,end){
- const current=now.getHours()*60+now.getMinutes(),toMinutes=value=>{const parts=value.split(":").map(Number);return parts[0]*60+parts[1]};
- const from=toMinutes(start),until=toMinutes(end);
- return from===until?false:(from<until?current>=from&&current<until:current>=from||current<until);
-}
-function evaluateNightMode(){
- if(nightMode==="manual"){setNightActive(nightManualActive,nightManualActive?"Ночной режим включён вручную.":"Дневной режим включён вручную.");return}
- if(nightMode==="schedule"){
-  const active=isInsideNightSchedule(new Date(),$("nightStart").value||"21:00",$("nightEnd").value||"08:00");
-  setNightActive(active,active?"Ночной режим включён по расписанию.":"Сейчас дневной интервал по расписанию.");return;
- }
+function measureVideoBrightness(){
  const video=$("preview");
- if(video.readyState<2||!video.videoWidth||!video.videoHeight){
-  $("nightModeStatus").textContent="Автоматический режим ожидает изображение с камеры.";
-  return;
- }
+ if(video.readyState<2||!video.videoWidth||!video.videoHeight)return null;
  try{
-  const canvas=evaluateNightMode.canvas||(evaluateNightMode.canvas=document.createElement("canvas"));
+  const canvas=measureVideoBrightness.canvas||(measureVideoBrightness.canvas=document.createElement("canvas"));
   canvas.width=32;canvas.height=18;
   const context=canvas.getContext("2d",{willReadFrequently:true});
   context.drawImage(video,0,0,32,18);
-  const pixels=context.getImageData(0,0,32,18).data;
-  let total=0,count=0;
-  for(let i=0;i<pixels.length;i+=4){total+=(0.2126*pixels[i]+0.7152*pixels[i+1]+0.0722*pixels[i+2]);count++}
-  const brightness=total/count;
-  if(brightness<48)nightAutoActive=true;
-  else if(brightness>68)nightAutoActive=false;
-  setNightActive(nightAutoActive,nightAutoActive?"Обнаружена низкая освещённость — ночной режим включён.":"Достаточное освещение — дневной режим.");
- }catch(e){$("nightModeStatus").textContent="Не удалось оценить освещение. Можно выбрать расписание или ручной режим."}
+  const pixels=context.getImageData(0,0,32,18).data;let total=0,count=0;
+  for(let i=0;i<pixels.length;i+=4){total+=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];count++}
+  return total/count;
+ }catch{return null}
 }
-function saveNightSettings(){
- try{localStorage.setItem("lumi-night-settings",JSON.stringify({mode:nightMode,manual:nightManualActive,start:$("nightStart").value,end:$("nightEnd").value}))}catch{}
+function evaluateNightVision(){
+ if(nightVisionMode==="off"){setNightVision(false);return}
+ if(nightVisionMode==="manual"){setNightVision(nightVisionManual);return}
+ const brightness=measureVideoBrightness();if(brightness===null)return;
+ if(brightness<48)nightVisionActive=true;else if(brightness>68)nightVisionActive=false;
+ setNightVision(nightVisionActive);
 }
-function configureNightMode(){
- nightMode=$("nightModeSelect").value;
- $("nightSchedule").hidden=nightMode!=="schedule";
- $("nightManual").hidden=nightMode!=="manual";
- saveNightSettings();evaluateNightMode();
+function configureNightVision(value){
+ nightVisionMode=value;
+ $("cameraNightMode").value=nightVisionMode;$("parentNightMode").value=nightVisionMode;
+ if(nightVisionMode==="off"){nightVisionManual=false;setNightVision(false)}
+ else if(nightVisionMode==="manual"){nightVisionManual=nightVisionActive;setNightVision(nightVisionManual)}
+ else evaluateNightVision();
 }
-function initNightMode(){
- try{
-  const saved=JSON.parse(localStorage.getItem("lumi-night-settings")||"null");
-  if(saved){nightMode=["auto","schedule","manual"].includes(saved.mode)?saved.mode:"auto";nightManualActive=!!saved.manual;if(/^\d{2}:\d{2}$/.test(saved.start||""))$("nightStart").value=saved.start;if(/^\d{2}:\d{2}$/.test(saved.end||""))$("nightEnd").value=saved.end}
- }catch{}
- $("nightModeSelect").value=nightMode;
- $("nightModeSelect").addEventListener("change",configureNightMode);
- $("nightStart").addEventListener("change",()=>{saveNightSettings();evaluateNightMode()});
- $("nightEnd").addEventListener("change",()=>{saveNightSettings();evaluateNightMode()});
- $("nightManualBtn").addEventListener("click",()=>{nightManualActive=!nightManualActive;saveNightSettings();evaluateNightMode()});
- configureNightMode();
- if(nightTimer)clearInterval(nightTimer);
- nightTimer=setInterval(evaluateNightMode,2000);
+function toggleNightVision(){
+ if(nightVisionMode==="auto"){nightVisionMode="manual";nightVisionManual=!nightVisionActive}
+ else if(nightVisionMode==="manual"){nightVisionManual=!nightVisionManual}
+ else{nightVisionMode="manual";nightVisionManual=true}
+ $("cameraNightMode").value=nightVisionMode;$("parentNightMode").value=nightVisionMode;
+ setNightVision(nightVisionManual);
+}
+function initNightVision(){
+ for(const id of ["cameraNightMode","parentNightMode"])$(id).addEventListener("change",event=>configureNightVision(event.target.value));
+ for(const id of ["cameraNightBtn","parentNightBtn"])$(id).addEventListener("click",toggleNightVision);
+ $("cameraNightMode").value="auto";$("parentNightMode").value="auto";
+ evaluateNightVision();
+ if(nightVisionTimer)clearInterval(nightVisionTimer);
+ nightVisionTimer=setInterval(evaluateNightVision,2000);
 }
 function updateState(){
  const camera=(role==="camera"?stream?.getVideoTracks()[0]:remoteStream?.getVideoTracks()[0]),audio=(role==="camera"?stream?.getAudioTracks()[0]:remoteStream?.getAudioTracks()[0]);
@@ -381,5 +365,5 @@ $("fullscreenBtn").onclick=async()=>{try{
  }
  }catch(e){status("Не удалось открыть полноэкранный режим: "+e.message)}
 };
-setRole(role);updateState();initNightMode();
+setRole(role);updateState();initNightVision();
 })();
