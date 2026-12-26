@@ -16,7 +16,7 @@ function setRole(next){
  $("createCodeBtn").hidden=role!=="camera";$("childCodePanel").hidden=role!=="camera";$("parentCodePanel").hidden=role!=="parent";$("cameraControls").hidden=role!=="camera";$("parentControls").hidden=role!=="parent";
  $("preview").muted=role==="camera";$("preview").srcObject=null;$("torchBtn").hidden=role!=="camera"||!stream;$("torchBtn").disabled=!stream;
 }
-function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;frame.classList.remove("portrait","landscape");frame.style.width="100%";frame.style.height="auto";frame.style.minHeight="220px";frame.style.aspectRatio="16 / 9";video.style.display="block";video.style.visibility="visible";video.style.opacity="1";}
+function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth||0,h=video.videoHeight||0;const portrait=w>0&&h>0&&h>w;frame.classList.toggle("portrait",portrait);frame.classList.toggle("landscape",w>0&&h>0&&!portrait);frame.style.width="100%";frame.style.height="auto";frame.style.minHeight=portrait?"0":"190px";frame.style.aspectRatio=w>0&&h>0?`${w} / ${h}`:"16 / 9";video.style.display="block";video.style.visibility="visible";video.style.opacity="1";}
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
 function setNightVision(active){
  const next=!!active,changed=next!==nightVisionActive;
@@ -410,28 +410,32 @@ $("torchBtn").onclick=()=>setTorch(!torchEnabled);
 const preview=$("preview"),videoFrame=preview.parentElement;
 const pipButton=$("pipBtn");
 async function togglePiP(){
- if(role!=="parent"){status("PiP доступен в режиме «Родительский монитор».");return}
  const active=getPreviewStream();
  if(!active?.getVideoTracks().some(t=>t.readyState==="live")||preview.readyState<2){
-  status("Сначала подключите детский блок и дождитесь видео.");return;
+  status(role==="parent"?"Сначала подключите детский блок и дождитесь видео.":"Сначала запустите камеру детского блока.");return;
  }
  try{
   preview.playsInline=true;
+  preview.disablePictureInPicture=false;
   preview.setAttribute("playsinline","");
-  preview.setAttribute("webkit-playsinline","");
   preview.setAttribute("webkit-playsinline","");
   if(document.pictureInPictureElement===preview){
    if(typeof document.exitPictureInPicture==="function")await document.exitPictureInPicture();
    return;
   }
+  // Keep the play request in the tap gesture, then ask WebKit for native PiP.
+  const playAttempt=preview.play();
   if(typeof preview.webkitSetPresentationMode==="function"){
    preview.webkitSetPresentationMode(preview.webkitPresentationMode==="picture-in-picture"?"inline":"picture-in-picture");
+   if(playAttempt?.catch)playAttempt.catch(()=>{});
    return;
   }
   if(typeof preview.requestPictureInPicture==="function"){
+   if(playAttempt?.catch)playAttempt.catch(()=>{});
    await preview.requestPictureInPicture();return;
   }
-  status("Этот браузер не поддерживает режим «Картинка в картинке».");
+  if(playAttempt?.catch)playAttempt.catch(()=>{});
+  status("Этот браузер не поддерживает PiP для данного видеопотока.");
  }catch(e){status("Не удалось включить PiP: "+(e?.message||"браузер отклонил запрос"))}
 }
 pipButton.addEventListener("click",togglePiP);
