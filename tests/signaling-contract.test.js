@@ -9,13 +9,14 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("Metered SDK is loaded before the application", () => {
   const sdk = html.indexOf("@metered-ca/realtime/dist/index.umd.js");
-  const appScript = html.indexOf("local-app.js?v=1.0.21");
+  const appScript = html.indexOf("local-app.js?v=1.0.24");
   assert.ok(sdk >= 0 && appScript > sdk);
 });
 
 test("Metered automatic pairing uses a publishable key and room channels", () => {
-  assert.ok(html.includes('id="meteredApiKey"'));
+  assert.ok(!html.includes('id="meteredApiKey"'));
   assert.ok(app.includes("pk_live_"));
+  assert.ok(app.includes("METERED_PUBLISHABLE_KEY"));
   assert.ok(app.includes("new MeteredPeerClass"));
   assert.ok(app.includes('peer.addStream(stream'));
   assert.ok(app.includes('peer.join("lumi-room-"+signalRoomCode)'));
