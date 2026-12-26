@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false;
+let role=localStorage.getItem("lumi-role")||"parent",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false;
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -117,20 +117,37 @@ async function applyData(){
   if(role==="parent")await createData();
  }catch(e){status("Не удалось применить данные: "+e.message)}
 }
+function stopQrRotation(){if(qrTimer){clearInterval(qrTimer);qrTimer=null}}
 function drawQR(){
  const target=$("qrCode");target.innerHTML="";
- const qr=window.qrcode(0,"L");qr.addData("LUMI2|"+(qrIndex+1)+"|"+qrParts.length+"|"+qrParts[qrIndex],"Byte");qr.make();
- target.innerHTML=qr.createImgTag(5,3);const img=target.querySelector("img");img.alt="QR фрагмент "+(qrIndex+1);img.style.width="min(300px,75vw)";
- $("qrProgress").textContent="Фрагмент "+(qrIndex+1)+" из "+qrParts.length;
+ const payload=qrParts.length===1?"LUMI1:"+qrParts[0]:"LUMI2|"+(qrIndex+1)+"|"+qrParts.length+"|"+qrParts[qrIndex];
+ const qr=window.qrcode(0,"L");qr.addData(payload,"Byte");qr.make();
+ target.innerHTML=qr.createImgTag(6,4);const img=target.querySelector("img");img.alt=qrParts.length===1?"QR-код сопряжения":"QR-фрагмент "+(qrIndex+1);img.style.width="min(320px,78vw)";
+ $("qrProgress").textContent=qrParts.length===1?"Один QR-код — наведите камеру второго устройства.":"Автоматическая передача: фрагмент "+(qrIndex+1)+" из "+qrParts.length;
+ $("qrPrevBtn").hidden=qrParts.length===1||!!qrTimer;$("qrNextBtn").hidden=qrParts.length===1||!!qrTimer;
  $("qrPrevBtn").disabled=qrIndex===0;$("qrNextBtn").disabled=qrIndex===qrParts.length-1;
 }
 function showQR(value,caption){
  try{
+  stopQrRotation();
   if(!window.qrcode||!window.LZString)throw new Error("QR-библиотеки не загрузились.");
-  const packed="LUMI1:"+LZString.compressToEncodedURIComponent(value);qrParts=[];
-  for(let i=0;i<packed.length;i+=1100)qrParts.push(packed.slice(i,i+1100));
-  qrIndex=0;$("qrPanel").hidden=false;$("qrCaption").textContent=caption;drawQR();status("QR-код готов: "+qrParts.length+" фрагмент(ов).");
- }catch(e){status("Ошибка QR: "+e.message)}
+  const packed="LUMI1:"+LZString.compressToEncodedURIComponent(value);
+  // First try one QR. Keep the physical modules large enough for reliable phone-camera scanning.
+  const test=window.qrcode(0,"L");test.addData(packed,"Byte");test.make();
+  if(test.getModuleCount()<=57)qrParts=[packed.slice(6)];
+  else{
+   // Dense SDP payloads are sent as a hands-free rotating sequence.
+   const chunkSize=650;qrParts=[];
+   for(let i=0;i<packed.length;i+=chunkSize)qrParts.push(packed.slice(i,i+chunkSize));
+  }
+  qrIndex=0;$("qrPanel").hidden=false;$("qrCaption").textContent=caption;drawQR();
+  if(qrParts.length>1){
+   qrTimer=setInterval(()=>{qrIndex=(qrIndex+1)%qrParts.length;drawQR()},1700);
+   $("qrProgress").textContent="Автоматическая передача: фрагмент 1 из "+qrParts.length;
+   $("qrPrevBtn").hidden=true;$("qrNextBtn").hidden=true;
+   status("Данные передаются автоматически: "+qrParts.length+" QR-фрагментов. Просто наведите камеру второго устройства.");
+  }else status("Готов один QR-код сопряжения. Наведите на него камеру второго устройства.");
+ }catch(e){stopQrRotation();status("Ошибка QR: "+e.message)}
 }
 async function scanQR(){
  if(!window.jsQR){status("Сканер QR не загрузился.");return}
@@ -146,12 +163,12 @@ async function scanQR(){
    canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);
    const frame=ctx.getImageData(0,0,canvas.width,canvas.height),code=jsQR(frame.data,frame.width,frame.height,{inversionAttempts:"attemptBoth"});
    if(code?.data){const raw=code.data,now=Date.now();if(raw!==last||now-lastAt>900){last=raw;lastAt=now;
-    if(raw.startsWith("LUMI2|")){const p=raw.split("|"),idx=+p[1],total=+p[2];if(Number.isInteger(idx)&&Number.isInteger(total)&&idx>0&&idx<=total&&total<100){receivedParts[idx]=p.slice(3).join("|");const count=Object.keys(receivedParts).length;$("scanCaption").textContent="Получено "+count+" из "+total+" QR-фрагментов. Переключайте код на другом устройстве.";
+    if(raw.startsWith("LUMI2|")){const p=raw.split("|"),idx=+p[1],total=+p[2];if(Number.isInteger(idx)&&Number.isInteger(total)&&idx>0&&idx<=total&&total<100){receivedParts[idx]=p.slice(3).join("|");const count=Object.keys(receivedParts).length;$("scanCaption").textContent="Получено "+count+" из "+total+" QR-фрагментов. Коды переключаются автоматически — держите камеру наведённой.";
      if(count===total){let packed="";for(let k=1;k<=total;k++){if(!receivedParts[k])return;packed+=receivedParts[k]}const decoded=packed.startsWith("LUMI1:")?LZString.decompressFromEncodedURIComponent(packed.slice(6)):null;if(decoded){finishScan(decoded);return}}
     }}else if(raw.startsWith("LUMI1:")){const decoded=LZString.decompressFromEncodedURIComponent(raw.slice(6));if(decoded){finishScan(decoded);return}}
    }}
   }scanFrame=requestAnimationFrame(tick)};
-  $("scanCaption").textContent="Наведите камеру на QR-код и последовательно покажите все фрагменты.";scanFrame=requestAnimationFrame(tick);status("Сканирование QR-кода…");
+  $("scanCaption").textContent="Наведите камеру на QR-код. Если фрагментов несколько, они будут сменяться автоматически.";scanFrame=requestAnimationFrame(tick);status("Сканирование QR-кода…");
  }catch(e){closeScanner();status("Не удалось запустить сканер: "+e.message)}
 }
 async function finishScan(value){closeScanner();$("incoming").value=value;await applyData()}
@@ -186,7 +203,7 @@ async function setTorch(enabled){
 async function shareData(){if(!$("outgoing").value)return status("Сначала создайте данные сопряжения.");try{if(navigator.share)await navigator.share({title:"Lumi Baby connection",text:$("outgoing").value});else await copyData()}catch(e){if(e.name!=="AbortError")status("Не удалось поделиться: "+e.message)}}
 async function copyData(){try{await navigator.clipboard.writeText($("outgoing").value);status("Данные скопированы.")}catch(e){status("Копирование недоступно. Выделите данные вручную.")}}
 function stop(){
- setScreenDim(false);closeScanner();$("qrPanel").hidden=true;pc?.close();pc=null;controlChannel=null;
+ stopQrRotation();setScreenDim(false);closeScanner();$("qrPanel").hidden=true;pc?.close();pc=null;controlChannel=null;
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null;
  $("startBtn").disabled=false;$("stopBtn").disabled=true;$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;$("parentMicBtn").disabled=true;$("torchBtn").hidden=true;
  $("incoming").value="";$("outgoing").value="";updateState();status("Устройство остановлено.");
@@ -195,7 +212,7 @@ document.querySelectorAll("[data-role]").forEach(b=>b.addEventListener("click",(
 $("themeBtn").onclick=()=>{const dark=document.body.classList.toggle("dark");$("themeIcon").innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/><path d="m17.5 3 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>'};
 $("startBtn").onclick=prepare;$("stopBtn").onclick=stop;$("createQrBtn").onclick=createData;$("scanBtn").onclick=scanQR;
 $("createBtn").onclick=createData;$("applyBtn").onclick=applyData;$("shareBtn").onclick=shareData;$("copyBtn").onclick=copyData;
-$("qrPrevBtn").onclick=()=>{if(qrIndex>0){qrIndex--;drawQR()}};$("qrNextBtn").onclick=()=>{if(qrIndex<qrParts.length-1){qrIndex++;drawQR()}};
+$("qrPrevBtn").onclick=()=>{stopQrRotation();if(qrIndex>0){qrIndex--;drawQR()}};$("qrNextBtn").onclick=()=>{stopQrRotation();if(qrIndex<qrParts.length-1){qrIndex++;drawQR()}};
 $("cancelScanBtn").onclick=closeScanner;$("flipBtn").onclick=switchCamera;$("qualitySelect").onchange=e=>setQuality(e.target.value);
 $("parentMicBtn").onclick=toggleParentMic;
 $("screenDimBtn").onclick=()=>setScreenDim(!screenDimmed);$("screenDimOverlay").onclick=()=>setScreenDim(false);
