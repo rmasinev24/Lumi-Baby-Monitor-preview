@@ -133,8 +133,15 @@ function showQR(value,caption){
   if(!window.qrcode||!window.LZString)throw new Error("QR-библиотеки не загрузились.");
   const packed="LUMI1:"+LZString.compressToEncodedURIComponent(value);
   // First try one QR. Keep the physical modules large enough for reliable phone-camera scanning.
-  const test=window.qrcode(0,"L");test.addData(packed,"Byte");test.make();
-  if(test.getModuleCount()<=57)qrParts=[packed.slice(6)];
+  let singleQr=false;
+  try{
+   const test=window.qrcode(0,"L");test.addData(packed,"Byte");test.make();
+   singleQr=test.getModuleCount()<=57;
+  }catch(e){
+   // The QR library throws when the complete SDP exceeds the maximum QR capacity.
+   singleQr=false;
+  }
+  if(singleQr)qrParts=[packed.slice(6)];
   else{
    // Dense SDP payloads are sent as a hands-free rotating sequence.
    const chunkSize=650;qrParts=[];
