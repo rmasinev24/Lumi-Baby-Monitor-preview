@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.23
+# Lumi Baby Monitor — Preview 1.0.24
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,10 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.23
+## Stability fixes in 1.0.24
+
+- Inline preview now follows the actual camera stream aspect ratio instead of forcing portrait feeds into a landscape box.
+- PiP can be requested for either local child-camera preview or the remote parent-monitor stream, using WebKit presentation mode on iOS Safari where available.
 
 - Fixed a temporal-dead-zone error in `waitForVideoDimensions`: the timeout can no longer invoke `finish` before it is initialized.
 
