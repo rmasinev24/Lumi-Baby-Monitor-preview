@@ -126,3 +126,11 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 .local-video-frame.portrait{width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:9/16!important;margin-inline:0!important}
 .local-video-frame.landscape{width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important}
 .local-video-frame>.local-video{object-fit:contain!important}
+
+/* 1.0.25: keep iOS Safari's live video in normal layout flow; only overlays are layered. */
+.local-video-frame{display:flex!important;align-items:center;justify-content:center;position:relative!important;isolation:auto!important;overflow:hidden}
+.local-video-frame>.local-video{position:relative!important;inset:auto!important;z-index:1;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;flex:0 1 auto;object-fit:contain!important;background:#242238}
+.local-video-frame>.night-vision-canvas{position:absolute!important;inset:0!important;z-index:2!important;width:100%!important;height:100%!important;object-fit:contain!important}
+.local-video-frame>.video-toolbar{z-index:3!important}
+.local-video-frame.portrait{aspect-ratio:9/16!important;min-height:0!important}
+.local-video-frame.landscape{aspect-ratio:16/9!important;min-height:190px!important}
