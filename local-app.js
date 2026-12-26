@@ -216,7 +216,8 @@ function createMeteredPeer(){
    if(remoteStream?.id===removed.id){remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null}
    updateState();
   });
-  remote.on("state-change",updateState);
+  remote.on("state-change",({to})=>{if(to==="connected"){$("remoteFlipBtn").disabled=false;$("micBtn").disabled=false;status("Соединение установлено. Можно управлять камерой и микрофоном.");}if(to==="closed"){$("remoteFlipBtn").disabled=true;$("micBtn").disabled=true;}updateState();});
+  $("remoteFlipBtn").disabled=false;$("micBtn").disabled=false;
   status("Второе устройство найдено. Устанавливаем защищённую видеосвязь…");
   updateState();
  });
