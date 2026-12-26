@@ -121,3 +121,8 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 .setting-field select,.night-setting select{min-width:0;max-width:100%}
 #torchBtn[hidden],#cameraControls[hidden],#parentControls[hidden]{display:none!important}
 @media(max-width:420px){.control-group{padding:13px}.control-grid{gap:8px}.control-tile{padding:10px 8px;gap:8px}.control-tile-icon{width:34px;height:34px}.control-tile-copy b{font-size:10px}.control-tile-copy small{font-size:9px}.local-video-frame{min-height:190px}}
+
+/* 1.0.24: match the inline preview box to the actual camera stream orientation. */
+.local-video-frame.portrait{width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:9/16!important;margin-inline:0!important}
+.local-video-frame.landscape{width:100%!important;height:auto!important;min-height:190px!important;aspect-ratio:16/9!important;margin-inline:0!important}
+.local-video-frame>.local-video{object-fit:contain!important}
