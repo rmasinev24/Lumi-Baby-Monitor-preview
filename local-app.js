@@ -215,11 +215,11 @@ function setupPeer(){
  pc.onicecandidate=e=>{if(e.candidate&&signalSocket?.connected&&signalRoomCode)signalSocket.emit("signal:ice-candidate",{roomCode:signalRoomCode,candidate:e.candidate.toJSON()})};
 
 }
+// Metered Publishable key: client-side key with restricted channel permissions.
+const METERED_PUBLISHABLE_KEY="pk_live_8999cda1c4c10575b713f8ca4b1902079f661445";
 function getMeteredApiKey(){
- const key=($("meteredApiKey")?.value||localStorage.getItem("lumi-metered-key")||"").trim();
- if(!/^pk_live_[A-Za-z0-9_-]+$/.test(key))throw new Error("Введите корректный Publishable key Metered (pk_live_…).");
- localStorage.setItem("lumi-metered-key",key);
- return key;
+ if(!/^pk_live_[A-Za-z0-9_-]+$/.test(METERED_PUBLISHABLE_KEY))throw new Error("Не настроен Publishable key Metered.");
+ return METERED_PUBLISHABLE_KEY;
 }
 function createMeteredPeer(){
  if(meteredPeer&&meteredPeer.state!=="closed")return meteredPeer;
