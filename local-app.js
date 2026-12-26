@@ -17,7 +17,7 @@ function setRole(next){
  $("scanBtn").textContent=role==="camera"?"Сканировать ответ родителя":"Сканировать QR детского блока";
  $("preview").muted=role==="camera";$("preview").srcObject=null;
 }
-function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;frame.classList.toggle("portrait",h>w);frame.classList.toggle("landscape",w>=h);frame.style.setProperty("--video-orientation",h>w?"portrait":"landscape")}
+function adaptVideoFrame(video){const frame=video?.closest(".local-video-frame");if(!frame)return;const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return;const portrait=h>w;frame.classList.toggle("portrait",portrait);frame.classList.toggle("landscape",!portrait);frame.style.setProperty("--video-orientation",portrait?"portrait":"landscape");frame.style.aspectRatio=portrait?"9 / 16":"16 / 9";frame.style.height="auto"}
 function setScreenDim(value){screenDimmed=!!value;$("screenDimOverlay").hidden=!screenDimmed;$("screenDimLabel").textContent=screenDimmed?"Включить экран":"Затемнить экран";$("screenDimBtn").setAttribute("aria-pressed",String(screenDimmed));}
 function setNightVision(active){
  nightVisionActive=!!active;
@@ -196,7 +196,7 @@ async function prepare(){
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
   stream=await navigator.mediaDevices.getUserMedia(constraints);
   stream.getTracks().forEach(t=>{if(t.kind==="audio")t.enabled=false;pc.addTrack(t,stream)});
-  if(role==="camera"){ $("preview").srcObject=stream;$("preview").muted=true;$("preview").onloadedmetadata=()=>adaptVideoFrame($("preview"));await $("preview").play().catch(()=>{});const caps=stream.getVideoTracks()[0]?.getCapabilities?.();$("torchBtn").hidden=!caps?.torch; }
+  if(role==="camera"){ $("preview").srcObject=stream;$("preview").muted=true;$("preview").onloadedmetadata=()=>adaptVideoFrame($("preview"));await $("preview").play().catch(()=>{});refreshTorchControl(); }
   else $("preview").srcObject=null;
   $("startBtn").disabled=true;$("stopBtn").disabled=false;micEnabled=false;parentMicEnabled=false;remoteCameraMicEnabled=false;$("cameraMicLabel").textContent="Микрофон ребёнка: выкл.";$("remoteMicLabel").textContent="Микрофон ребёнка: выкл.";$("parentMicLabel").textContent="Микрофон родителя: выкл.";$("parentMicBtn").disabled=role!=="parent";updateState();status("Устройство готово. Оба микрофона выключены — включите нужный вручную после подключения, чтобы избежать акустической обратной связи.");
  }catch(e){pc?.close();pc=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("startBtn").disabled=false;$("stopBtn").disabled=true;updateState();status("Не удалось запустить устройство: "+e.message)}
@@ -292,14 +292,36 @@ async function scanQR(){
 }
 async function finishScan(value){closeScanner();$("incoming").value=value;await applyData()}
 function closeScanner(){if(scanFrame)cancelAnimationFrame(scanFrame);scanFrame=null;if(scanStream)scanStream.getTracks().forEach(t=>t.stop());scanStream=null;$("scanVideo").srcObject=null;$("scanPanel").hidden=true;$("scanBtn").disabled=false}
+function refreshTorchControl(){
+ const button=$("torchBtn"),track=stream?.getVideoTracks()[0];let caps=null;
+ try{caps=track?.getCapabilities?.()||null}catch(e){}
+ const supported=!!(caps&&caps.torch===true);
+ if(button)button.hidden=!supported;
+ if(!supported){torchEnabled=false;if(button)button.setAttribute("aria-pressed","false")}
+ return supported;
+}
+function waitForVideoDimensions(video){
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=()=>{if(done)return;done=true;video.removeEventListener("loadedmetadata",finish);video.removeEventListener("resize",finish);requestAnimationFrame(()=>requestAnimationFrame(()=>{adaptVideoFrame(video);resolve()}))};
+  video.addEventListener("loadedmetadata",finish,{once:true});video.addEventListener("resize",finish,{once:true});
+  if(video.readyState>=1&&video.videoWidth&&video.videoHeight)finish();
+  setTimeout(finish,1500);
+ });
+}
 async function switchCamera(){
  if(role!=="camera"||!stream)return;
- const next=cameraFacing==="environment"?"user":"environment";
+ const next=cameraFacing==="environment"?"user":"environment",video=$("preview");
  try{
   const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next},width:{ideal:1280},height:{ideal:720}},audio:false});
   const track=fresh.getVideoTracks()[0],old=stream.getVideoTracks()[0],sender=pc?.getSenders().find(s=>s.track===old);
-  if(sender)await sender.replaceTrack(track);
-  stream.removeTrack(old);old.stop();stream.addTrack(track);cameraFacing=next;$("preview").srcObject=stream;$("preview").onloadedmetadata=()=>adaptVideoFrame($("preview"));await $("preview").play().catch(()=>{});adaptVideoFrame($("preview"));
+  if(!track)throw new Error("Новая камера не вернула видеопоток.");
+  track.enabled=true;if(sender)await sender.replaceTrack(track);
+  video.pause();video.srcObject=null;stream.removeTrack(old);old.stop();stream.addTrack(track);cameraFacing=next;
+  video.classList.remove("portrait","landscape");const frame=video.closest(".local-video-frame");if(frame){frame.classList.remove("portrait","landscape");frame.style.aspectRatio="16 / 9";frame.style.height="auto"}
+  const canvas=$("nightVisionCanvas");if(canvas){canvas.width=0;canvas.height=0}
+  video.srcObject=stream;await video.play().catch(()=>{});await waitForVideoDimensions(video);
+  video.onloadedmetadata=()=>adaptVideoFrame(video);video.onresize=()=>adaptVideoFrame(video);adaptVideoFrame(video);refreshTorchControl();
   status(next==="environment"?"Включена основная камера.":"Включена фронтальная камера.");updateState();
  }catch(e){status("Не удалось переключить камеру: "+e.message)}
 }
@@ -316,8 +338,13 @@ function toggleMic(force,remote=false){
  $("cameraMicLabel").textContent="Микрофон ребёнка: "+(micEnabled?"вкл.":"выкл.");updateState()
 }
 async function setTorch(enabled){
- const track=stream?.getVideoTracks()[0],caps=track?.getCapabilities?.();if(!caps?.torch){status("Фонарик не поддерживается этой камерой.");return}
- try{await track.applyConstraints({advanced:[{torch:!!enabled}]});torchEnabled=!!enabled;$("torchLabel").textContent=torchEnabled?"Выключить фонарик":"Фонарик";$("torchBtn").setAttribute("aria-pressed",String(torchEnabled))}catch(e){status("Не удалось управлять фонариком: "+e.message)}
+ const track=stream?.getVideoTracks()[0];if(!track){status("Камера не запущена.");return}
+ try{
+  let caps=null;try{caps=track.getCapabilities?.()||null}catch(e){}
+  if(caps&&caps.torch!==true)throw new Error("Фонарик не поддерживается текущей камерой.");
+  await track.applyConstraints({advanced:[{torch:!!enabled}]});
+  torchEnabled=!!enabled;$("torchLabel").textContent=torchEnabled?"Выключить фонарик":"Фонарик";$("torchBtn").setAttribute("aria-pressed",String(torchEnabled));
+ }catch(e){torchEnabled=false;$("torchBtn").setAttribute("aria-pressed","false");status("Не удалось управлять фонариком: "+e.message);refreshTorchControl()}
 }
 async function shareData(){if(!$("outgoing").value)return status("Сначала создайте данные сопряжения.");try{if(navigator.share)await navigator.share({title:"Lumi Baby connection",text:$("outgoing").value});else await copyData()}catch(e){if(e.name!=="AbortError")status("Не удалось поделиться: "+e.message)}}
 async function copyData(){try{await navigator.clipboard.writeText($("outgoing").value);status("Данные скопированы.")}catch(e){status("Копирование недоступно. Выделите данные вручную.")}}
