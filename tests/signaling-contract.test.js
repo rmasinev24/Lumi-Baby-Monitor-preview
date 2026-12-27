@@ -28,6 +28,18 @@ test("preview retains the 1.0.19 camera/media feature baseline", () => {
   assert.ok(app.includes("video.muted=true"), "local camera preview must remain muted for inline autoplay");
 });
 
+
+test("Cloudflare SFU is exposed as a separate selectable connection mode", () => {
+  assert.ok(html.includes('id="transportDirectBtn"'));
+  assert.ok(html.includes('id="transportCloudflareBtn"'));
+  assert.ok(app.includes('const CLOUDFLARE_WORKER_URL='));
+  assert.ok(app.includes('function setTransportMode(mode)'));
+  assert.ok(app.includes('function setupCloudflareMedia()'));
+  assert.ok(app.includes('"/api/publish"') || app.includes('cloudflareRequest("/api/publish"'));
+  assert.ok(app.includes('cloudflareRequest("/api/subscribe"'));
+  assert.ok(app.includes('cloudflareRequest("/api/renegotiate"'));
+});
+
 test("Metered SignallingClient exchanges SDP and ICE while WebRTC media remains direct", () => {
   assert.ok(html.includes("@metered-ca/realtime@1.2.1/dist/index.umd.js"));
   assert.ok(html.includes('id="createCodeBtn"'));
