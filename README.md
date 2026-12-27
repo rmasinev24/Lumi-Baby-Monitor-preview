@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.30
+# Lumi Baby Monitor — Preview 1.0.31
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,7 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.30
+## Stability fixes in 1.0.31
 
 - Camera controls now use equal-height vertical tiles with centered icons, titles and descriptions; the flashlight tile is centered beneath the first row.
 
@@ -54,11 +54,16 @@ Required GitHub Actions configuration:
 - Variable: CLOUDFLARE_SFU_APP_ID
 
 
-## Cloudflare pairing state fix in 1.0.30
+## Cloudflare pairing state fix in 1.0.31
 
 A successful local connection to the Cloudflare SFU no longer hides the pairing code or marks the devices as paired. The code remains visible until remote media from the second device is received; then pairing is completed and the code is invalidated. The five-minute expiry remains active while waiting for the second device.
 
 
-## Preview 1.0.30 — unified setup panel
+## Preview 1.0.31 — unified setup panel
 
 The role selector, transport choice, device start/stop controls, and pairing code input/generation are grouped into one setup panel above the video preview. Video preview and role-specific camera/monitor controls remain in their existing panel. This is a layout-only reorganization; existing element IDs and event handlers are retained.
+
+
+## Preview 1.0.31 — compact setup
+
+The setup panel is more compact and uses plain-language labels for connection choices, with higher-contrast text and simplified start/stop and pairing controls.
