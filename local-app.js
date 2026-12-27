@@ -9,8 +9,8 @@ function setRole(next){
  setScreenDim(false);$("screenDimBtn").hidden=next!=="camera";
  role=next;saveRole();
  document.querySelectorAll("[data-role]").forEach(b=>b.classList.toggle("active",b.dataset.role===role));
- $("roleTitle").textContent=role==="camera"?"Детский блок":"Родительский монитор";
- $("videoTitle").textContent=role==="camera"?"Предпросмотр камеры":"Видео с детского блока";
+ $("roleTitle").textContent=role==="camera"?"Детская камера":"Родительский монитор";
+ $("videoTitle").textContent=role==="camera"?"Видео с детской камеры":"Видео с детской камеры";
  $("roleHelp").textContent=role==="camera"?"Запустите камеру, затем создайте временный код подключения.":"Запустите монитор, введите код с детского блока и подключитесь.";
  $("pairHelp").textContent=role==="camera"?"Создайте код на этом устройстве. Он будет действовать 5 минут.":"Введите временный код, показанный на детском устройстве.";
  $("createCodeBtn").hidden=role!=="camera";$("childCodePanel").hidden=role!=="camera";$("parentCodePanel").hidden=role!=="parent";$("cameraControls").hidden=role!=="camera";$("parentControls").hidden=role!=="parent";
