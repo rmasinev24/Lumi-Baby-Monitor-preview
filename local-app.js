@@ -198,6 +198,7 @@ function setupPeer(){
 }
 async function prepare(){
  try{
+  manualStop=false;
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере/микрофону. Откройте страницу по HTTPS.");
   pc?.close();remoteStream=null;cloudflareSessionId=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());if(transportMode==="direct")setupPeer();
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
@@ -454,7 +455,7 @@ async function setTorch(enabled){
 async function shareData(){if(!$("outgoing").value)return status("Сначала создайте данные сопряжения.");try{if(navigator.share)await navigator.share({title:"Lumi Baby connection",text:$("outgoing").value});else await copyData()}catch(e){if(e.name!=="AbortError")status("Не удалось поделиться: "+e.message)}}
 async function copyData(){try{await navigator.clipboard.writeText($("outgoing").value);status("Данные скопированы.")}catch(e){status("Копирование недоступно. Выделите данные вручную.")}}
 function stop(){
- stopQrRotation();setScreenDim(false);closeScanner();$("qrPanel").hidden=true;
+ manualStop=true;stopQrRotation();setScreenDim(false);closeScanner();$("qrPanel").hidden=true;
  nightVisionManual=false;setNightVision(false);
  pc?.close();pc=null;controlChannel=null;clearPairExpiry();if(transportMode==="cloudflare"&&pairCode){cloudflareRequest("/api/room/leave",{role}).catch(()=>{});}cloudflareSessionId=null;cloudflareRoomCreated=false;pairCode=null;offerSent=false;pendingRemoteCandidates=[];closeSignalling();$("pairCodeCard").hidden=true;$("pairCodeInput").value="";$("pairCodeDisplay").textContent="--------";
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;remoteStream=null;$("preview").srcObject=null;const audio=$("remoteAudio");if(audio)audio.srcObject=null;
