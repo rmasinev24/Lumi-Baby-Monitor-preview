@@ -1,9 +1,9 @@
-const CACHE = "lumi-baby-preview-1.0.31";
+const CACHE = "lumi-baby-preview-1.0.32";
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=1.0.31",
-  "./local-app.js?v=1.0.31",
+  "./styles.css?v=1.0.32",
+  "./local-app.js?v=1.0.32",
   "./manifest.webmanifest",
   "./assets/icon.svg"
 ];
