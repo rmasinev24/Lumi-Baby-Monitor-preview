@@ -17,4 +17,5 @@ jobs:
       - run: node --test tests/*.test.js
       - run: node --check local-app.js
       - run: node --check backend/server.js
+      - run: node --check cloudflare-worker/worker.js
       - run: node --check sw.js
