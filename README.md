@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.26
+# Lumi Baby Monitor — Preview 1.0.27
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,7 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.26
+## Stability fixes in 1.0.27
 
 - Camera controls now use equal-height vertical tiles with centered icons, titles and descriptions; the flashlight tile is centered beneath the first row.
 
@@ -37,3 +37,18 @@ node --check sw.js
 ```
 
 Preview: https://rmasinev24.github.io/Lumi-Baby-Monitor-preview/
+
+
+## Cloudflare Realtime SFU preview backend
+
+A dedicated Worker backend is deployed separately from the GitHub Pages app:
+
+- Worker: https://lumi-baby-sfu-preview.rmasinev24.workers.dev
+- Health endpoint: https://lumi-baby-sfu-preview.rmasinev24.workers.dev/health
+- SFU App ID and App Secret are stored as Worker secrets by GitHub Actions; they are never shipped to browser assets.
+- Pairing-room state is isolated per temporary 8-character pairing code in a Durable Object.
+- Metered remains the pairing/signaling service. The browser-side SFU fallback is a separate integration step and is not enabled yet.
+
+Required GitHub Actions configuration:
+- Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_SFU_APP_SECRET
+- Variable: CLOUDFLARE_SFU_APP_ID
