@@ -7,10 +7,10 @@ const app = fs.readFileSync(path.join(root, "local-app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("preview retains the 1.0.19 camera/media feature baseline", () => {
-  assert.ok(html.includes("baby monitor · 1.0.31"));
-  assert.ok(html.includes("VERSION 1.0.31"));
-  assert.ok(html.includes("./local-app.js?v=1.0.31"));
-  assert.ok(html.includes("./styles.css?v=1.0.31"));
+  assert.ok(html.includes("baby monitor · 1.0.32"));
+  assert.ok(html.includes("VERSION 1.0.32"));
+  assert.ok(html.includes("./local-app.js?v=1.0.32"));
+  assert.ok(html.includes("./styles.css?v=1.0.32"));
   for (const id of ["flipBtn", "cameraNightMode", "cameraNightBtn", "parentNightMode", "parentNightBtn", "remoteFlipBtn", "remoteQuality", "cameraMicBtn", "micBtn", "parentMicBtn"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing control: " + id);
   }
@@ -72,7 +72,7 @@ test("Cloudflare pairing is not marked complete by the local SFU connection alon
 });
 
 
-test("1.0.31 presents role, transport, start/stop and pairing in one setup card", () => {
+test("1.0.32 presents role, transport, start/stop and pairing in one setup card", () => {
   const setupStart = html.indexOf('id="setupCard"');
   const videoStart = html.indexOf('id="videoTitle"');
   assert.ok(setupStart > 0 && setupStart < videoStart, "setup card must precede the video panel");
