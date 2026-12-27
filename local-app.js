@@ -232,8 +232,8 @@ function setTransportMode(mode){
  $("transportDirectBtn").setAttribute("aria-pressed",String(mode==="direct"));
  $("transportCloudflareBtn").setAttribute("aria-pressed",String(mode==="cloudflare"));
  $("transportHelp").textContent=mode==="direct"
-  ?"Прямое соединение: Metered обменивает код, SDP и ICE. Видео и звук идут напрямую между устройствами."
-  :"Cloudflare SFU: отдельное соединение через инфраструктуру Cloudflare. Код комнаты остаётся 8-символьным и действует 5 минут. App Secret хранится только на сервере.";
+  ?"Напрямую: Metered обменивает код, SDP и ICE. Видео и звук идут напрямую между устройствами."
+  :"Через интернет: отдельное соединение через инфраструктуру Cloudflare. Код комнаты остаётся 8-символьным и действует 5 минут. App Secret хранится только на сервере.";
 }
 async function cloudflareRequest(path,body){
  const response=await fetch(CLOUDFLARE_WORKER_URL+path,{method:"POST",headers:{"Content-Type":"application/json","X-Lumi-Pair-Code":pairCode},body:JSON.stringify(body||{})});
@@ -252,8 +252,8 @@ async function setupCloudflareMedia(){
  const created=await cloudflareRequest("/api/session",{role});
  cloudflareSessionId=created.sessionId;
  const peer=new RTCPeerConnection({iceServers:[]});pc=peer;
- peer.ontrack=event=>{attachRemote(event.streams[0]||event.track);if(event.track){event.track.onunmute=()=>attachRemote(event.streams[0]||event.track);event.track.onended=updateState}if(!cloudflarePaired){cloudflarePaired=true;pairingCompleted();$("transportStatus").textContent="Cloudflare SFU · подключено";status("Второе устройство подключено через Cloudflare.")}};
- peer.onconnectionstatechange=()=>{updateState();if(peer.connectionState==="connected"){ $("transportStatus").textContent="Cloudflare SFU · ожидание второго устройства";status("Соединение с Cloudflare установлено. Ожидаем второе устройство…")}else if(peer.connectionState==="failed"||peer.connectionState==="disconnected")status("Соединение Cloudflare: "+peer.connectionState)};
+ peer.ontrack=event=>{attachRemote(event.streams[0]||event.track);if(event.track){event.track.onunmute=()=>attachRemote(event.streams[0]||event.track);event.track.onended=updateState}if(!cloudflarePaired){cloudflarePaired=true;pairingCompleted();$("transportStatus").textContent="Через интернет · подключено";status("Второе устройство подключено через Cloudflare.")}};
+ peer.onconnectionstatechange=()=>{updateState();if(peer.connectionState==="connected"){ $("transportStatus").textContent="Через интернет · ожидание второго устройства";status("Соединение с Cloudflare установлено. Ожидаем второе устройство…")}else if(peer.connectionState==="failed"||peer.connectionState==="disconnected")status("Соединение Cloudflare: "+peer.connectionState)};
  const senders=[];
  for(const track of stream.getTracks()){
   const sender=peer.addTrack(track,stream);senders.push({sender,track});
@@ -276,7 +276,7 @@ async function setupCloudflareMedia(){
    await peer.setRemoteDescription(subscribed.sessionDescription);
    const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await waitIce();
    await cloudflareRequest("/api/renegotiate",{role,sessionDescription:peer.localDescription});
-   status("Cloudflare SFU подключает входящее видео и звук…");
+   status("Через интернет подключает входящее видео и звук…");
    return;
   }catch(error){
    if(!/not published yet|HTTP 409/i.test(error.message))throw error;
