@@ -206,7 +206,6 @@ async function prepare(){
   stream.getTracks().forEach(t=>{if(t.kind==="audio")t.enabled=false;if(transportMode==="direct")pc.addTrack(t,stream)});
   if(role==="camera"){const video=$("preview");video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");video.classList.remove("night-vision-active");$("nightVisionCanvas").hidden=true;video.srcObject=stream;adaptVideoFrame(video);await video.play().catch(()=>{});await waitForVideoDimensions(video);await video.play().catch(()=>{});refreshTorchControl(); }
   else $("preview").srcObject=null;
-  if(transportMode==="cloudflare")await setupCloudflareMedia();
   $("startBtn").disabled=true;$("stopBtn").disabled=false;micEnabled=false;parentMicEnabled=false;remoteCameraMicEnabled=false;$("cameraMicLabel").textContent="Микрофон ребёнка: выкл.";$("remoteMicLabel").textContent="Микрофон ребёнка: выкл.";$("parentMicLabel").textContent="Микрофон родителя: выкл.";$("parentMicBtn").disabled=role!=="parent";updateState();status(role==="camera"?"Камера запущена. Создайте код подключения.":"Монитор запущен. Введите код детского блока.");
  }catch(e){pc?.close();pc=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("startBtn").disabled=false;$("stopBtn").disabled=true;updateState();status("Не удалось запустить устройство: "+e.message)}
 }
@@ -309,11 +308,11 @@ function updatePairCountdown(){
 }
 function expirePairCode(){if(!pairCode||pc?.connectionState==="connected")return;clearPairExpiry();pairCode=null;offerSent=false;$("pairCodeCard").hidden=true;closeSignalling();status("Время действия кода истекло. Создайте новый код подключения.")}
 async function createPairCode(){
- try{if(role!=="camera"||!stream)throw new Error("Сначала запустите детский блок.");await closeSignalling();clearPairExpiry();pendingRemoteCandidates=[];offerSent=false;pairCode=makePairCode();pairExpiresAt=Date.now()+PAIR_CODE_TTL_MS;if(transportMode==="cloudflare")await createCloudflareRoom();else await connectSignalling(pairCode);$("pairCodeDisplay").textContent=pairCode;$("pairCodeCard").hidden=false;updatePairCountdown();pairExpiryTimer=setInterval(updatePairCountdown,1000);status("Код создан. Введите его на родительском устройстве в течение 5 минут.")}
+ try{if(role!=="camera"||!stream)throw new Error("Сначала запустите детский блок.");await closeSignalling();clearPairExpiry();pendingRemoteCandidates=[];offerSent=false;pairCode=makePairCode();pairExpiresAt=Date.now()+PAIR_CODE_TTL_MS;if(transportMode==="cloudflare"){await createCloudflareRoom();setupCloudflareMedia().catch(e=>status("Ошибка Cloudflare: "+e.message))}else await connectSignalling(pairCode);$("pairCodeDisplay").textContent=pairCode;$("pairCodeCard").hidden=false;updatePairCountdown();pairExpiryTimer=setInterval(updatePairCountdown,1000);status("Код создан. Введите его на родительском устройстве в течение 5 минут.")}
  catch(e){status("Не удалось создать код: "+e.message)}
 }
 async function connectWithCode(){
- try{if(role!=="parent"||!stream)throw new Error("Сначала запустите родительский монитор.");const code=$("pairCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!==8)throw new Error("Введите полный 8-символьный код.");$("connectCodeBtn").disabled=true;pendingRemoteCandidates=[];pairCode=code;offerSent=false;if(transportMode==="cloudflare"){await joinCloudflareRoom();status("Код принят. Подключаемся через Cloudflare…")}else{await connectSignalling(code);await publishSignal({type:"parent-join"});status("Код принят. Ожидаем предложение от детского блока…")}}
+ try{if(role!=="parent"||!stream)throw new Error("Сначала запустите родительский монитор.");const code=$("pairCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length!==8)throw new Error("Введите полный 8-символьный код.");$("connectCodeBtn").disabled=true;pendingRemoteCandidates=[];pairCode=code;offerSent=false;if(transportMode==="cloudflare"){await joinCloudflareRoom();status("Код принят. Подключаемся через Cloudflare…");await setupCloudflareMedia()}else{await connectSignalling(code);await publishSignal({type:"parent-join"});status("Код принят. Ожидаем предложение от детского блока…")}}
  catch(e){status("Не удалось подключиться: "+e.message)}
  finally{$("connectCodeBtn").disabled=false}
 }
