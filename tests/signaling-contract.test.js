@@ -7,10 +7,10 @@ const app = fs.readFileSync(path.join(root, "local-app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("preview retains the 1.0.19 camera/media feature baseline", () => {
-  assert.ok(html.includes("baby monitor · 1.0.29"));
-  assert.ok(html.includes("VERSION 1.0.29"));
-  assert.ok(html.includes("./local-app.js?v=1.0.29"));
-  assert.ok(html.includes("./styles.css?v=1.0.29"));
+  assert.ok(html.includes("baby monitor · 1.0.30"));
+  assert.ok(html.includes("VERSION 1.0.30"));
+  assert.ok(html.includes("./local-app.js?v=1.0.30"));
+  assert.ok(html.includes("./styles.css?v=1.0.30"));
   for (const id of ["flipBtn", "cameraNightMode", "cameraNightBtn", "parentNightMode", "parentNightBtn", "remoteFlipBtn", "remoteQuality", "cameraMicBtn", "micBtn", "parentMicBtn"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing control: " + id);
   }
@@ -69,4 +69,16 @@ test("Cloudflare pairing is not marked complete by the local SFU connection alon
   assert.match(setup, /peer\.ontrack=.*cloudflarePaired=true;pairingCompleted\(\)/);
   assert.match(setup, /Ожидаем второе устройство/);
   assert.doesNotMatch(setup, /if\(peer\.connectionState==="connected"\)\{pairingCompleted\(\)/);
+});
+
+
+test("1.0.30 presents role, transport, start/stop and pairing in one setup card", () => {
+  const setupStart = html.indexOf('id="setupCard"');
+  const videoStart = html.indexOf('id="videoTitle"');
+  assert.ok(setupStart > 0 && setupStart < videoStart, "setup card must precede the video panel");
+  const setupEnd = html.indexOf('</section>', setupStart);
+  const setup = html.slice(setupStart, videoStart);
+  for (const id of ["roleTitle", "transportDirectBtn", "transportCloudflareBtn", "startBtn", "stopBtn", "pairCard", "createCodeBtn", "connectCodeBtn", "status"]) assert.ok(setup.includes('id="' + id + '"'), "setup card missing " + id);
+  assert.ok(!html.slice(videoStart).includes('id="startBtn"'), "start action must not be duplicated in video panel");
+  assert.ok(html.includes('id="preview"') && html.includes('id="cameraControls"') && html.includes('id="parentControls"'));
 });
