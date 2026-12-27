@@ -145,3 +145,21 @@ body.dark .night-vision-btn[aria-pressed="true"]{background:linear-gradient(135d
 #cameraControls .control-tile-copy small{width:100%;margin:0;font-size:10px;line-height:1.35;text-align:center;white-space:normal}
 #cameraControls #torchBtn{grid-column:1/-1;width:calc(50% - 5px);justify-self:center;justify-content:center}
 @media(max-width:420px){#cameraControls .control-tile{min-height:128px;padding:12px 8px;gap:8px}#cameraControls .control-tile-icon{width:42px;height:42px}#cameraControls .control-tile-copy b{font-size:11px}#cameraControls .control-tile-copy small{font-size:9px}#cameraControls #torchBtn{width:calc(50% - 4px)}}
+
+/* Remote internet route card */
+.remote-connect-card{margin-top:14px!important;padding:17px!important}
+.remote-connect-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.remote-connect-icon{width:39px;height:39px;flex:none;border-radius:14px;display:grid;place-items:center;background:#eee9fa;color:#806db9}
+.remote-connect-icon svg{width:21px;height:21px}
+.remote-connect-head h3{margin:0 0 3px!important;font:750 14px Manrope}
+.remote-connect-head p{margin:0!important;font-size:10px!important}
+.remote-connect-badge{margin-left:auto;white-space:nowrap;padding:6px 9px;border-radius:20px;background:#f4efe4;color:#9a7840;font-size:9px;font-weight:700}
+.remote-connect-route{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:#ffffffa8;margin-top:8px}
+.remote-connect-route .route-dot{width:9px;height:9px;border-radius:50%;background:#65b88e;box-shadow:0 0 0 4px #65b88e20;flex:none}
+.remote-connect-route b{display:block;font:700 11px Manrope}
+.remote-connect-route small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.remote-connect-route .route-state{margin-left:auto;font-size:9px;color:#438c70;white-space:nowrap}
+.remote-connect-route.remote-route-pending .route-dot{background:#d6a85e;box-shadow:0 0 0 4px #d6a85e20}
+.remote-connect-route.remote-route-pending .route-state{color:#9a7840}
+.remote-connect-note{margin:11px 1px 0!important;font-size:10px!important;line-height:1.5!important}
+@media(max-width:520px){.remote-connect-route{align-items:flex-start}.remote-connect-route .route-state{font-size:8px}}
