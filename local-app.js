@@ -232,8 +232,8 @@ function setTransportMode(mode){
  $("transportDirectBtn").setAttribute("aria-pressed",String(mode==="direct"));
  $("transportCloudflareBtn").setAttribute("aria-pressed",String(mode==="cloudflare"));
  $("transportHelp").textContent=mode==="direct"
-  ?"Напрямую: Metered обменивает код, SDP и ICE. Видео и звук идут напрямую между устройствами."
-  :"Через интернет: отдельное соединение через инфраструктуру Cloudflare. Код комнаты остаётся 8-символьным и действует 5 минут. App Secret хранится только на сервере.";
+  ?"Оба устройства в одной сети Wi‑Fi? Выбирайте этот способ: видео и звук передаются напрямую."
+  :"Устройства в разных сетях или первый способ не подключается? Попробуйте этот вариант: видео и звук передаются через сервер.";
 }
 async function cloudflareRequest(path,body){
  const response=await fetch(CLOUDFLARE_WORKER_URL+path,{method:"POST",headers:{"Content-Type":"application/json","X-Lumi-Pair-Code":pairCode},body:JSON.stringify(body||{})});
