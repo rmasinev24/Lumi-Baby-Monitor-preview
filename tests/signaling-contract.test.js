@@ -7,10 +7,10 @@ const app = fs.readFileSync(path.join(root, "local-app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("preview retains the 1.0.19 camera/media feature baseline", () => {
-  assert.ok(html.includes("baby monitor · 1.0.32"));
-  assert.ok(html.includes("VERSION 1.0.32"));
-  assert.ok(html.includes("./local-app.js?v=1.0.32"));
-  assert.ok(html.includes("./styles.css?v=1.0.32"));
+  assert.ok(html.includes("baby monitor · 1.0.33"));
+  assert.ok(html.includes("VERSION 1.0.33"));
+  assert.ok(html.includes("./local-app.js?v=1.0.33"));
+  assert.ok(html.includes("./styles.css?v=1.0.33"));
   for (const id of ["flipBtn", "cameraNightMode", "cameraNightBtn", "parentNightMode", "parentNightBtn", "remoteFlipBtn", "remoteQuality", "cameraMicBtn", "micBtn", "parentMicBtn"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing control: " + id);
   }
@@ -72,7 +72,7 @@ test("Cloudflare pairing is not marked complete by the local SFU connection alon
 });
 
 
-test("1.0.32 presents role, transport, start/stop and pairing in one setup card", () => {
+test("1.0.33 presents role, transport, start/stop and pairing in one setup card", () => {
   const setupStart = html.indexOf('id="setupCard"');
   const videoStart = html.indexOf('id="videoTitle"');
   assert.ok(setupStart > 0 && setupStart < videoStart, "setup card must precede the video panel");
@@ -81,4 +81,13 @@ test("1.0.32 presents role, transport, start/stop and pairing in one setup card"
   for (const id of ["roleTitle", "transportDirectBtn", "transportCloudflareBtn", "startBtn", "stopBtn", "pairCard", "createCodeBtn", "connectCodeBtn", "status"]) assert.ok(setup.includes('id="' + id + '"'), "setup card missing " + id);
   assert.ok(!html.slice(videoStart).includes('id="startBtn"'), "start action must not be duplicated in video panel");
   assert.ok(html.includes('id="preview"') && html.includes('id="cameraControls"') && html.includes('id="parentControls"'));
+});
+
+
+test("1.0.33 uses square role icons and child camera naming", () => {
+  assert.match(html, /class="role-icon"/);
+  assert.match(html, /data-role="camera"[\s\S]*?Детская камера/);
+  assert.match(html, /id="videoTitle">Видео с детской камеры/);
+  assert.match(app, /role==="camera"\?"Детская камера"/);
+  assert.match(app, /videoTitle"\)\.textContent=role==="camera"\?"Видео с детской камеры"/);
 });
