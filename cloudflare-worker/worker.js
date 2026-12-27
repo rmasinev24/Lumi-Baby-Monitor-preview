@@ -80,7 +80,8 @@ export class LumiRoom {
 
   async save() { await this.state.storage.put("room", this.room); }
   async expireIfNeeded() {
-    if (Date.now() - this.room.createdAt > 15 * 60 * 1000) {
+    const parentJoined = !!this.room.participants.parent?.joined;
+    if (!parentJoined && Date.now() - this.room.createdAt > 5 * 60 * 1000) {
       this.room = { createdAt: Date.now(), participants: {} };
       await this.save();
     }
