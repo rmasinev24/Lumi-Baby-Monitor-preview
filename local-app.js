@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-let role=localStorage.getItem("lumi-role")||"parent",transportMode=localStorage.getItem("lumi-transport")||"direct",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="off",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalClient=null,signalChannel=null,pairCode=null,pairExpiresAt=0,pairExpiryTimer=null,offerSent=false,pendingRemoteCandidates=[],cloudflareSessionId=null,cloudflareRoomCreated=false;
+let role=localStorage.getItem("lumi-role")||"parent",transportMode=localStorage.getItem("lumi-transport")||"direct",pc=null,stream=null,remoteStream=null,scanStream=null,scanFrame=null,controlChannel=null,qrParts=[],qrIndex=0,qrTimer=null,receivedParts={},cameraFacing="environment",micEnabled=false,parentMicEnabled=false,remoteCameraMicEnabled=false,torchEnabled=false,screenDimmed=false,reconnectTimer=null,manualStop=false,nightVisionMode="off",nightVisionManual=false,nightVisionActive=false,nightVisionTimer=null,signalClient=null,signalChannel=null,pairCode=null,pairExpiresAt=0,pairExpiryTimer=null,offerSent=false,pendingRemoteCandidates=[],cloudflareSessionId=null,cloudflareRoomCreated=false,cloudflarePaired=false;
 const SESSION_KEY="lumi-v1-session";
 const status=message=>{$("status").textContent=message};
 function saveRole(){try{localStorage.setItem("lumi-role",role);localStorage.setItem(SESSION_KEY,JSON.stringify({role,savedAt:Date.now()}))}catch{}}
@@ -200,7 +200,7 @@ async function prepare(){
  try{
   manualStop=false;
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере/микрофону. Откройте страницу по HTTPS.");
-  pc?.close();remoteStream=null;cloudflareSessionId=null;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());if(transportMode==="direct")setupPeer();
+  pc?.close();remoteStream=null;cloudflareSessionId=null;cloudflarePaired=false;$("preview").srcObject=null;if(stream)stream.getTracks().forEach(t=>t.stop());if(transportMode==="direct")setupPeer();
   const constraints=role==="camera"?{video:{facingMode:{ideal:cameraFacing},width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}};
   setNightVision(false);
   stream=await navigator.mediaDevices.getUserMedia(constraints);
@@ -252,8 +252,8 @@ async function setupCloudflareMedia(){
  const created=await cloudflareRequest("/api/session",{role});
  cloudflareSessionId=created.sessionId;
  const peer=new RTCPeerConnection({iceServers:[]});pc=peer;
- peer.ontrack=event=>{attachRemote(event.streams[0]||event.track);if(event.track){event.track.onunmute=()=>attachRemote(event.streams[0]||event.track);event.track.onended=updateState}};
- peer.onconnectionstatechange=()=>{updateState();if(peer.connectionState==="connected"){pairingCompleted();$("transportStatus").textContent="Cloudflare SFU";status("Соединение через Cloudflare установлено.")}else if(peer.connectionState==="failed"||peer.connectionState==="disconnected")status("Соединение Cloudflare: "+peer.connectionState)};
+ peer.ontrack=event=>{attachRemote(event.streams[0]||event.track);if(event.track){event.track.onunmute=()=>attachRemote(event.streams[0]||event.track);event.track.onended=updateState}if(!cloudflarePaired){cloudflarePaired=true;pairingCompleted();$("transportStatus").textContent="Cloudflare SFU · подключено";status("Второе устройство подключено через Cloudflare.")}};
+ peer.onconnectionstatechange=()=>{updateState();if(peer.connectionState==="connected"){ $("transportStatus").textContent="Cloudflare SFU · ожидание второго устройства";status("Соединение с Cloudflare установлено. Ожидаем второе устройство…")}else if(peer.connectionState==="failed"||peer.connectionState==="disconnected")status("Соединение Cloudflare: "+peer.connectionState)};
  const senders=[];
  for(const track of stream.getTracks()){
   const sender=peer.addTrack(track,stream);senders.push({sender,track});
@@ -307,7 +307,7 @@ function updatePairCountdown(){
  const left=Math.max(0,pairExpiresAt-Date.now()),mm=String(Math.floor(left/60000)).padStart(2,"0"),ss=String(Math.floor(left%60000/1000)).padStart(2,"0");
  $("pairCodeTimer").textContent=left>0?"Действует "+mm+":"+ss:"Срок действия кода истёк";if(left<=0)expirePairCode();
 }
-function expirePairCode(){if(!pairCode||pc?.connectionState==="connected")return;clearPairExpiry();pairCode=null;offerSent=false;$("pairCodeCard").hidden=true;closeSignalling();status("Время действия кода истекло. Создайте новый код подключения.")}
+function expirePairCode(){if(!pairCode||cloudflarePaired||(transportMode==="direct"&&pc?.connectionState==="connected"))return;clearPairExpiry();pairCode=null;offerSent=false;$("pairCodeCard").hidden=true;closeSignalling();status("Время действия кода истекло. Создайте новый код подключения.")}
 async function createPairCode(){
  try{if(role!=="camera"||!stream)throw new Error("Сначала запустите детский блок.");await closeSignalling();clearPairExpiry();pendingRemoteCandidates=[];offerSent=false;pairCode=makePairCode();pairExpiresAt=Date.now()+PAIR_CODE_TTL_MS;if(transportMode==="cloudflare"){await createCloudflareRoom();setupCloudflareMedia().catch(e=>status("Ошибка Cloudflare: "+e.message))}else await connectSignalling(pairCode);$("pairCodeDisplay").textContent=pairCode;$("pairCodeCard").hidden=false;updatePairCountdown();pairExpiryTimer=setInterval(updatePairCountdown,1000);status("Код создан. Введите его на родительском устройстве в течение 5 минут.")}
  catch(e){status("Не удалось создать код: "+e.message)}
