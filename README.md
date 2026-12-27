@@ -1,4 +1,4 @@
-# Lumi Baby Monitor — Preview 1.0.28
+# Lumi Baby Monitor — Preview 1.0.29
 
 Preview is based on the 1.0.19 media and controls baseline. The primary repository and its `main` branch remain untouched.
 
@@ -9,7 +9,7 @@ Preview is based on the 1.0.19 media and controls baseline. The primary reposito
 - Metered Realtime `SignallingClient` exchanges SDP and ICE only.
 - Audio/video and controls use a direct WebRTC peer connection with `iceServers: []`; no TURN relay is configured.
 
-## Stability fixes in 1.0.28
+## Stability fixes in 1.0.29
 
 - Camera controls now use equal-height vertical tiles with centered icons, titles and descriptions; the flashlight tile is centered beneath the first row.
 
@@ -52,3 +52,8 @@ A dedicated Worker backend is deployed separately from the GitHub Pages app:
 Required GitHub Actions configuration:
 - Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_SFU_APP_SECRET
 - Variable: CLOUDFLARE_SFU_APP_ID
+
+
+## Cloudflare pairing state fix in 1.0.29
+
+A successful local connection to the Cloudflare SFU no longer hides the pairing code or marks the devices as paired. The code remains visible until remote media from the second device is received; then pairing is completed and the code is invalidated. The five-minute expiry remains active while waiting for the second device.
